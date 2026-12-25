@@ -15,36 +15,42 @@ borrower, say a farmer who needs money for seed, and members of the public chip 
 loan is funded. Some loans never reach their target. I call those "unfunded": the loan closed with less money
 raised than it asked for. The borrower may then miss a planting season, and the field partner has to cover the gap
 or cancel. A platform or impact funder can help a few loans (feature them, add matching funds, talk to the partner
-about the terms) but not all of them. So the question is: which new loans will probably fall short, and can that be
-known when the loan is posted?
+about the terms) but not all of them. What I built gives them a ranked list on posting day, and the four questions
+below test whether that list is worth using.
 
 The ranking is for whoever decides, each day, which new loans get that help: a platform's partner-support team or an
 impact funder's matching-fund desk. They cannot look at every loan, so they work down the list from the riskiest end
 as far as their time allows. A loan they skip that then falls short costs a borrower money; a loan they review that
 would have been funded anyway costs only their time.
 
-The data is the public Kiva dataset on Kaggle: 671,205 loans posted up to 26 Jul 2017. Details are in "Data".
+The data is the public Kiva dataset on Kaggle: 671,205 loans posted up to 26 Jul 2017. Details are in "Data". You can
+read the whole analysis, outputs included, in the notebook:
+[open it in nbviewer](https://nbviewer.org/github/alvenyuka/Kiva-Loans-Microfinance-Analytics/blob/main/Kiva_Loans_Microfinance_Analytics.ipynb).
 
-## Results
+## The questions and what I found
 
 I trained on the earlier loans and scored the most recent 129,017, which I kept out of training and out of the
 choice of model. All figures are in `outputs/results.json`.
 
-- **The riskiest 10% of loans hold 76% of the unfunded dollars, and 28.7% of them went unfunded (their
-  precision).** In that test period, loans fell $5,797,550 short of what they asked for. Ranking loans by
-  predicted risk and reviewing the top 10% (12,902 loans) reaches $4,402,525 of it. That list holds 62% of the loans
-  that went unfunded (its recall), and 28.7% of the loans on it went unfunded (its precision). Reviewing 10% of loans at random would reach about 10% of the shortfall.
-- **The model's PR-AUC is 0.374, against a base rate of 4.6%.** PR-AUC is a score from 0 to 1 for how well a model
-  puts the loans that went unfunded near the top of its ranking. Only 4.6% of test loans went unfunded, so a model
-  ranking at random scores about 0.046. This one scores about eight times that.
-- **At the default cut-off of 0.5, it catches 86% of unfunded loans at a precision of 19.4%: about one flagged loan
-  in five really goes unfunded.** That is a review queue, not a verdict. The flagged loans are 26,388 loans (20.45% of the test set)
-  and hold 93.2% of the shortfall. A 0.5 cut-off flags about a fifth of loans, far more than the 4.6% that go
-  unfunded, because I trained with `class_weight="balanced"`, which gives the unfunded loans, taken together,
-  the same total weight as all the funded loans and pushes scores up.
-- **A second model predicts days to fund.** For loans that did get funded, it is off by 7.04 days on average,
-  against 8.08 days for a guess of the training-period median. The R² is 0.25, so the model explains about a
-  quarter of the variation in days to fund and the gain over the median guess is modest.
+**1. Can we tell on the day a loan is posted whether it will fall short?** Partly: about eight times better than a
+random ranking. Only 4.6% of test loans went unfunded. The model's PR-AUC is 0.374, against the 0.046 a random
+ranking scores. PR-AUC is a score from 0 to 1 for how well a model puts the loans that went unfunded near the top of
+its ranking. That is one test period; step 8 repeats the test over four later windows. Steps 2 to 6.
+
+**2. If the team can only review 10% of new loans, how much of the shortfall do they reach?** 76%. In the test period
+loans fell $5,797,550 short of what they asked for. The riskiest 10% (12,902 loans) hold $4,402,525 of it. That list
+holds 62% of the loans that went unfunded (its recall), and 28.7% of the loans on it went unfunded (its precision).
+Reviewing 10% at random would reach about 10% of the shortfall. Step 11 and the table below.
+
+**3. What happens at the model's default cut-off?** At 0.5 it catches 86% of unfunded loans at a precision of 19.4%:
+about one flagged loan in five goes unfunded, so it is a review queue, not a verdict. The 26,388 flagged loans (20.45%
+of the test set) hold 93.2% of the shortfall. A 0.5 cut-off flags far more than the 4.6% that go unfunded because I
+trained with `class_weight="balanced"`, which gives the unfunded loans, taken together, the same total weight as all
+the funded loans and pushes scores up. Step 7.
+
+**4. For loans that do get funded, can we say how long it will take?** Only roughly. A second model is off by 7.04
+days on average, against 8.08 days for a guess of the training-period median. The R² is 0.25, so it explains about a
+quarter of the variation in days to fund. Step 12.
 
 | Loans reviewed, riskiest first | Loans | Shortfall reached | Share of shortfall | Unfunded loans reached (recall) | Reviewed loans that went unfunded (precision) |
 |---|---:|---:|---:|---:|---:|
