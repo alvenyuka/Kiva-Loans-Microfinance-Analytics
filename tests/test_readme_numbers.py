@@ -201,7 +201,7 @@ def expected_numbers():
     # Question 1: can it be known on posting day (PR-AUC against the base rate)
     seq += [fixed("1", "question number"), result(pct(test_share, 1)),
             result(f"{clf['test_pr_auc_at_risk']:.3f}"), result(f"{test_share:.3f}"),
-            fixed("0", "PR-AUC range"), fixed("1", "PR-AUC range"),
+            fixed("0", "PR-AUC range"), fixed("1", "PR-AUC range"), fixed("8", "README step number"),
             fixed("2", "README step number"), fixed("6", "README step number")]
     # Question 2: the riskiest 10%
     seq += [fixed("2", "question number"), result(pct(c10["review_share"])), result(pct(c10["shortfall_covered_pct"])),

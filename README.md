@@ -15,8 +15,8 @@ borrower, say a farmer who needs money for seed, and members of the public chip 
 loan is funded. Some loans never reach their target. I call those "unfunded": the loan closed with less money
 raised than it asked for. The borrower may then miss a planting season, and the field partner has to cover the gap
 or cancel. A platform or impact funder can help a few loans (feature them, add matching funds, talk to the partner
-about the terms) but not all of them. My goal was to give them a ranked list on posting day, and to answer four
-questions with it. Each answer points to the step in "How I built it" that produces it.
+about the terms) but not all of them. What I built gives them a ranked list on posting day, and the four questions
+below test whether that list is worth using.
 
 The ranking is for whoever decides, each day, which new loans get that help: a platform's partner-support team or an
 impact funder's matching-fund desk. They cannot look at every loan, so they work down the list from the riskiest end
@@ -32,10 +32,10 @@ read the whole analysis, outputs included, in the notebook:
 I trained on the earlier loans and scored the most recent 129,017, which I kept out of training and out of the
 choice of model. All figures are in `outputs/results.json`.
 
-**1. Can we tell on the day a loan is posted whether it will fall short?** Partly, and far better than chance. Only
-4.6% of test loans went unfunded. The model's PR-AUC is 0.374, about eight times the 0.046 a random ranking scores.
-PR-AUC is a score from 0 to 1 for how well a model puts the loans that went unfunded near the top of its ranking.
-Steps 2 to 6.
+**1. Can we tell on the day a loan is posted whether it will fall short?** Partly: about eight times better than a
+random ranking. Only 4.6% of test loans went unfunded. The model's PR-AUC is 0.374, against the 0.046 a random
+ranking scores. PR-AUC is a score from 0 to 1 for how well a model puts the loans that went unfunded near the top of
+its ranking. That is one test period; step 8 repeats the test over four later windows. Steps 2 to 6.
 
 **2. If the team can only review 10% of new loans, how much of the shortfall do they reach?** 76%. In the test period
 loans fell $5,797,550 short of what they asked for. The riskiest 10% (12,902 loans) hold $4,402,525 of it. That list
