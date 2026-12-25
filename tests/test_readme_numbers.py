@@ -198,25 +198,29 @@ def expected_numbers():
 
     # Results: test period size
     seq += [result(count(split["test_loans"]))]
-    # Bullet 1: the riskiest 10%
-    seq += [result(pct(c10["review_share"])), result(pct(c10["shortfall_covered_pct"])),
-            result(pct(list_precision(c10), 1)), result(money(shortfall["test_total_usd"])), result(pct(c10["review_share"])),
+    # Question 1: can it be known on posting day (PR-AUC against the base rate)
+    seq += [fixed("1", "question number"), result(pct(test_share, 1)),
+            result(f"{clf['test_pr_auc_at_risk']:.3f}"), result(f"{test_share:.3f}"),
+            fixed("0", "PR-AUC range"), fixed("1", "PR-AUC range"),
+            fixed("2", "README step number"), fixed("6", "README step number")]
+    # Question 2: the riskiest 10%
+    seq += [fixed("2", "question number"), result(pct(c10["review_share"])), result(pct(c10["shortfall_covered_pct"])),
+            result(money(shortfall["test_total_usd"])), result(pct(c10["review_share"])),
             result(count(c10["loans_reviewed"])), result(money(c10["shortfall_covered_usd"])),
             result(pct(c10["unfunded_loans_covered_pct"])), result(pct(list_precision(c10), 1)),
-            result(pct(c10["review_share"])), fixed("10", "a random 10% review reaches 10% of the shortfall")]
-    # Bullet 2: PR-AUC against the base rate
-    seq += [result(f"{clf['test_pr_auc_at_risk']:.3f}"), result(pct(test_share, 1)),
-            fixed("0", "PR-AUC range"), fixed("1", "PR-AUC range"),
-            result(pct(test_share, 1)), result(f"{test_share:.3f}")]
-    # Bullet 3: the default cut-off
-    seq += [fixed("0.5", "default cut-off"), result(pct(clf["at_risk_recall_at_0_5"])),
+            result(pct(c10["review_share"])), fixed("10", "a random 10% review reaches 10% of the shortfall"),
+            fixed("11", "README step number")]
+    # Question 3: the default cut-off
+    seq += [fixed("3", "question number"),
+            fixed("0.5", "default cut-off"), result(pct(clf["at_risk_recall_at_0_5"])),
             result(pct(clf["at_risk_precision_at_0_5"], 1)),
             result(count(shortfall["flagged_loans"])), result(pct(shortfall["flagged_share"], 2)),
             result(pct(shortfall["flagged_shortfall_share"], 1)), fixed("0.5", "default cut-off"),
-            result(pct(test_share, 1))]
-    # Bullet 4: days to fund
-    seq += [result(f"{days['mae_model_days']:.2f}"), result(f"{days['mae_baseline_days']:.2f}"),
-            result(f"{days['r2_model']:.2f}")]
+            result(pct(test_share, 1)), fixed("7", "README step number")]
+    # Question 4: days to fund
+    seq += [fixed("4", "question number"),
+            result(f"{days['mae_model_days']:.2f}"), result(f"{days['mae_baseline_days']:.2f}"),
+            result(f"{days['r2_model']:.2f}"), fixed("12", "README step number")]
     # Shortfall table: one row per review share
     for row in (c5, c10, c20, c30):
         seq += [result(pct(row["review_share"])), result(count(row["loans_reviewed"])),
@@ -347,7 +351,7 @@ def test_the_reader_catches_a_mistyped_number():
     headline = f"{RESULTS['classification']['test_pr_auc_at_risk']:.3f}"
     mistyped = README.replace(f"PR-AUC is {headline}", "PR-AUC is 0.375", 1)
     swapped = README.replace("from 0.0345 to 0.0371", "from 0.0371 to 0.0345", 1)
-    dropped = README.replace("(12,902 loans) reaches", "reaches", 1)
+    dropped = README.replace("(12,902 loans) hold", "hold", 1)
     for changed in (mistyped, swapped, dropped):
         assert changed != README, "the sentence this check edits has moved; update this test"
         assert number_texts(changed) != expected
@@ -407,13 +411,13 @@ def test_headline_sentences():
     c10 = capture_row(0.1)
     test_share = RESULTS["split"]["not_funded_share"]["test"]
     assert f"{clf['test_pr_auc_at_risk']:.3f}" == "0.374" and f"{test_share:.1%}" == "4.6%"
-    assert (f"**The riskiest 10% of loans hold {c10['shortfall_covered_pct']:.0%} of the unfunded dollars, and "
-            f"{list_precision(c10):.1%} of them went unfunded (their precision).**") in FLAT_README
+    assert (f"how much of the shortfall do they reach?** {c10['shortfall_covered_pct']:.0%}.") in FLAT_README
+    assert (f"and {list_precision(c10):.1%} of the loans on it went unfunded (its precision).") in FLAT_README
     assert f"loans fell ${shortfall['test_total_usd']:,.0f} short" in FLAT_README
-    assert (f"**The model's PR-AUC is {clf['test_pr_auc_at_risk']:.3f}, against a base rate of "
-            f"{test_share:.1%}.**") in README
+    assert (f"Only {test_share:.1%} of test loans went unfunded. The model's PR-AUC is "
+            f"{clf['test_pr_auc_at_risk']:.3f}") in FLAT_README
     assert (f"it catches {clf['at_risk_recall_at_0_5']:.0%} of unfunded loans at a precision of "
-            f"{clf['at_risk_precision_at_0_5']:.1%}") in README
+            f"{clf['at_risk_precision_at_0_5']:.1%}") in FLAT_README
     assert f"| **LightGBM + time trend (chosen)** | **0.490** | **{clf['test_pr_auc_at_risk']:.3f}** |" in README
 
 
