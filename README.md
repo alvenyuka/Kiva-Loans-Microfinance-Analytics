@@ -82,7 +82,7 @@ Each line is a decision I made, the option I turned down, and why.
 
 - **Loans too recent to judge left out, not counted as failures.** The data is a snapshot, and a loan posted just before it may still be raising money.
 - **Trained on earlier loans and tested on later ones, not a random shuffle.** The model is scored on loans posted after the ones it learned from, the way it would be used.
-- **The model chosen on validation, not on the test period.** Plain LightGBM scores higher on the test period, but picking it for that would make the test set a second validation set, so both are reported.
+- **The model chosen on validation, not on the test period.** A test set used to pick the winner stops being a fair test; step six shows the model that would have won there.
 - **Scores used as a ranking, not as probabilities.** Calibration made the probabilities worse on a later period, so the review list uses the order of loans.
 - **Only facts known when a loan is posted, not fields filled in after funding.** Funded time, disbursed time, lender count and funded amount exist only after funding, and a guard in `src/features.py` stops the run if any reaches the model.
 
