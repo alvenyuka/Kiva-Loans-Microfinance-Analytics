@@ -97,9 +97,8 @@ step went wrong.
    so the cleaning lives in one place. `wrangle` reads the loans, parses the borrower genders (many loans are
    group loans), adds the target, and attaches two poverty scores to each loan (defined in step 4). A loan is "fully funded" when it
    raised at least what it asked for.
-2. **Define "at risk"** (section 1C). The data is a snapshot, so a loan posted a week before the end may still be
-   raising money. Among loans in their first week, only 16% are funded, against 94% for the oldest loans.
-   Counting those as failures would be wrong, so I drop loans posted within 60 days of the snapshot (26,122 loans,
+2. **Define "at risk"** (section 1C). Among loans in their first week, only 16% are funded, against 94% for the oldest loans,
+   so I drop loans posted within 60 days of the snapshot (26,122 loans,
    3.9%). Of the 645,083 that remain, 6.4% are unfunded. The **base rate** is the share of loans in a group that
    have the outcome you are looking for: 4.6% of test loans were unfunded.
 3. **A baseline** (section 2A). A model that gives every loan the same score. It sets the number any real model has
@@ -113,16 +112,14 @@ step went wrong.
    from 0 to 1, higher is poorer). There are two versions. The **exact** score matches a loan's country and region
    name to the poverty file and reaches 50,955 loans (7.6%). The **linked** score goes through Kiva's own table
    `loan_themes_by_region.csv`, which assigns each region to a poverty province, and reaches 70.9% of loans. The
-   model uses the exact score, for the reason given after step 12. A guard in `src/features.py` raises an error if a column that only exists after
-   funding (funded time, disbursed time, lender count, funded amount) reaches the model.
+   model uses the exact score, for the reason given after step 12. A guard in `src/features.py` blocks columns filled in after funding (see Choices I made).
 5. **Split by date** (section 1F). Models fit on the earliest 80% of loans by posting date (516,066 loans), and the
    latest 20% (129,017) is the test set. Inside the training period, the last 103,213 loans form a validation
    slice used to choose between models. Text vocabulary and missing-value medians are learned only from the loans
    each stage trains on.
 6. **Four models, chosen on validation** (section 2B). Logistic regression, random forest, LightGBM, and LightGBM with a time-trend column (months since the
    first loan). The last one scored best on validation (0.490). Plain LightGBM scores higher on the test period
-   (0.386), but picking it for that reason would make the test set a second validation set, so I kept the choice
-   made on validation and report both.
+   (0.386), but I kept the choice made on validation (see Choices I made) and report both.
 7. **The precision-recall curve and the threshold** (section 2C). A **threshold** is the score above which a loan is
    flagged. Moving it trades recall for precision: catching a quarter of unfunded loans comes with 42.9%
    precision, half with 32.6%, three quarters with 24.4%.
