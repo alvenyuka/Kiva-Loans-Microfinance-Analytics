@@ -84,7 +84,7 @@ Each line is a decision I made, the option I turned down, and why.
 - **Trained on earlier loans and tested on later ones, not a random shuffle.** The model is scored on loans posted after the ones it learned from, the way it would be used.
 - **The model chosen on validation, not on the test period.** A test set used to pick the winner stops being a fair test; step six shows the model that would have won there.
 - **Scores used as a ranking, not as probabilities.** Calibration made the probabilities worse on a later period, so the review list uses the order of loans.
-- **Only facts known when a loan is posted, not fields filled in after funding.** Funded time, disbursed time, lender count and funded amount exist only after funding, and a guard in `src/features.py` stops the run if any reaches the model.
+- **Only facts known when a loan is posted, not fields filled in after funding.** Four fields exist only after funding (funded time, disbursed time, lender count, funded amount), and a guard in `src/features.py` stops the run if any reaches the model.
 
 ## How I built it
 
