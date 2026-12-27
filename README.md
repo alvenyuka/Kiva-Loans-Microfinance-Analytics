@@ -76,6 +76,16 @@ standard ways to learn a loan's risk from its features. Logistic regression weig
 up, a random forest averages many decision trees, and LightGBM adds trees one at a time, each fixing the errors
 of the last.
 
+## Choices I made
+
+Each line is a decision I made, the option I turned down, and why.
+
+- **Loans too recent to judge left out, not counted as failures.** The data is a snapshot, and a loan posted just before it may still be raising money.
+- **A split by posting date, not at random.** The model is scored on loans posted after the ones it learned from, the way it would be used.
+- **The model chosen on validation, not on the test period.** Plain LightGBM scores higher on the test period, but picking it for that would make the test set a second validation set, so both are reported.
+- **Scores used as a ranking, not as probabilities.** Calibration made the probabilities worse on a later period, so the review list uses the order of loans.
+- **Only facts known when a loan is posted, not fields filled in after funding.** Funded time, disbursed time, lender count and funded amount exist only after funding, and a guard in `src/features.py` stops the run if any reaches the model.
+
 ## How I built it
 
 The steps follow the order of the work; the notebook section for each is in brackets. All of it is in
