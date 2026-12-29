@@ -12,6 +12,7 @@ below is in, or worked out from, `outputs/results.json`.
 - `README.md` is a short plain-English front page. The previous README is now `docs/TECHNICAL_NOTES.md`.
 - The notebook opens by inspecting and cleaning the raw files, with a table of what was found, what was done and
   why. It is shorter: 214 cells instead of 367. No model figure changes.
+- The review list is also compared with a sort by amount times term, which needs no model: 73% of the shortfall against 76%.
 
 ### Fixed
 
