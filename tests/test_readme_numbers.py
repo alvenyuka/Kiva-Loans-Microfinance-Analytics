@@ -28,7 +28,8 @@ from datetime import date
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-README = (ROOT / "README.md").read_text(encoding="utf-8")
+# The full write-up; the short README.md is checked by the last test
+README = (ROOT / "docs" / "TECHNICAL_NOTES.md").read_text(encoding="utf-8")
 # The README with every run of spaces and line breaks made one space, for whole-sentence checks
 FLAT_README = " ".join(README.split())
 NOTEBOOK_FILE = ROOT / "Kiva_Loans_Microfinance_Analytics.ipynb"
@@ -196,6 +197,8 @@ def expected_numbers():
     # What this project does: the data line
     seq += [result(count(data["loans"])), result(day_month_year(data["snapshot_end"]))]
 
+    # The same review list with no model: amount times term, largest first
+    simple10 = next(row for row in shortfall["amount_times_term_capture"] if row["review_share"] == 0.1)
     # Results: test period size
     seq += [result(count(split["test_loans"]))]
     # Question 1: can it be known on posting day (PR-AUC against the base rate)
@@ -209,6 +212,7 @@ def expected_numbers():
             result(count(c10["loans_reviewed"])), result(money(c10["shortfall_covered_usd"])),
             result(pct(c10["unfunded_loans_covered_pct"])), result(pct(list_precision(c10), 1)),
             result(pct(c10["review_share"])), fixed("10", "a random 10% review reaches 10% of the shortfall"),
+            result(pct(simple10["shortfall_covered_pct"])), result(pct(list_precision(simple10), 1)),
             fixed("11", "README step number")]
     # Question 3: the default cut-off
     seq += [fixed("3", "question number"),
@@ -451,3 +455,36 @@ def test_run_provenance_matches_results_file():
     sentence = (f"**The recorded run is from {day_month_year(provenance['run_date_utc'])}**, "
                 f"{provenance['runtime_minutes']} minutes and {provenance['peak_memory_gb']:.1f} GB")
     assert sentence in README
+
+
+def test_every_number_on_the_front_page_is_in_the_technical_notes():
+    # README.md is the short version. Its numbers must all appear in the notes,
+    # which the other tests check against the results files.
+    pattern = re.compile(r"\d[\d,]*(?:\.\d+)?")
+    front_page = (ROOT / "README.md").read_text(encoding="utf-8")
+    notes = (ROOT / "docs" / "TECHNICAL_NOTES.md").read_text(encoding="utf-8")
+    front_page = re.sub(r"\]\([^)]*\)", "]", front_page)
+    front_page = re.sub(r"(?m)^\s*\d+\. ", "", front_page)
+    in_notes = set()
+    for number in pattern.findall(notes):
+        in_notes.add(number.rstrip(","))
+    missing = []
+    for number in pattern.findall(front_page):
+        if number.rstrip(",") not in in_notes:
+            missing.append(number)
+    assert not missing, f"README.md has numbers the technical notes do not: {missing}"
+
+    # The headline sentences are tied to the results themselves
+    c10 = capture_row(0.1)
+    headlines = [
+        f"tested on the {RESULTS['split']['test_loans']:,} most recent ones",
+        f"Those loans hold {c10['shortfall_covered_pct']:.0%} of the money borrowers failed to raise: "
+        f"${c10['shortfall_covered_usd']:,.0f} out of ${RESULTS['shortfall']['test_total_usd']:,.0f}",
+        f"In that riskiest 10%, {list_precision(c10):.1%} went unfunded",
+    ]
+    for share in (0.05, 0.2):
+        row = capture_row(share)
+        headlines.append(f"| {share:.0%} | {row['shortfall_covered_pct']:.0%} | {list_precision(row):.1%} |")
+    flat = " ".join(front_page.split())
+    for sentence in headlines:
+        assert sentence in flat, f"README.md does not say: {sentence}"

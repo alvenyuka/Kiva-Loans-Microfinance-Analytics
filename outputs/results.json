@@ -1,9 +1,9 @@
 {
   "provenance": {
-    "run_date_utc": "2026-10-25",
-    "runtime_minutes": 30,
-    "peak_memory_gb": 4.3,
-    "git_commit": "904b7889db0875c3bf90cff74bdb70ac55b84c34",
+    "run_date_utc": "2026-12-29",
+    "runtime_minutes": 22,
+    "peak_memory_gb": 5.3,
+    "git_commit": "2364e3e197bc3d0a4d5e13b1d2cd9e637e67d701",
     "uncommitted_code_changes": false,
     "python": "3.13.9",
     "packages": {
@@ -235,7 +235,7 @@
     "mae_model_days": 7.043078531504381,
     "mae_baseline_days": 8.075832180431068,
     "baseline_train_median_days": 10.240393518518518,
-    "r2_model": 0.24752168883691394
+    "r2_model": 0.24752168883691406
   },
   "shap_direction": {
     "term_in_months": {
@@ -772,6 +772,40 @@
         "shortfall_covered_pct": 0.976964407378979,
         "unfunded_loans_covered": 5630,
         "unfunded_loans_covered_pct": 0.9451065972805103
+      }
+    ],
+    "amount_times_term_capture": [
+      {
+        "review_share": 0.05,
+        "loans_reviewed": 6451,
+        "shortfall_covered_usd": 3313925.0,
+        "shortfall_covered_pct": 0.5716078343438177,
+        "unfunded_loans_covered": 1541,
+        "unfunded_loans_covered_pct": 0.25868725868725867
+      },
+      {
+        "review_share": 0.1,
+        "loans_reviewed": 12902,
+        "shortfall_covered_usd": 4213925.0,
+        "shortfall_covered_pct": 0.7268458228044605,
+        "unfunded_loans_covered": 2577,
+        "unfunded_loans_covered_pct": 0.43260030216551953
+      },
+      {
+        "review_share": 0.2,
+        "loans_reviewed": 25803,
+        "shortfall_covered_usd": 4929000.0,
+        "shortfall_covered_pct": 0.8501867168027873,
+        "unfunded_loans_covered": 3747,
+        "unfunded_loans_covered_pct": 0.629007889877455
+      },
+      {
+        "review_share": 0.3,
+        "loans_reviewed": 38705,
+        "shortfall_covered_usd": 5424450.0,
+        "shortfall_covered_pct": 0.9356452294503713,
+        "unfunded_loans_covered": 4718,
+        "unfunded_loans_covered_pct": 0.7920094007050529
       }
     ]
   }
