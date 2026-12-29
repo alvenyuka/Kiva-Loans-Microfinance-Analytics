@@ -3,7 +3,8 @@
 Three things live here so that the tests can check them:
 
 1. The leakage guard. `funded_time`, `disbursed_time`, `lender_count` and
-   `funded_amount` only exist because a loan was funded. A model that uses them
+   `funded_amount` can be filled in after a loan is posted. `disbursed_time` is
+   usually earlier, but a blank one nearly always means the loan fell short. A model that uses them
    to predict "will this loan be funded" is reading the answer. A leaked column
    makes the score better, so nothing downstream would complain. That is why
    `assert_no_leakage` is run, not only described.

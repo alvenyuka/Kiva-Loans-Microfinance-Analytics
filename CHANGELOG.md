@@ -5,6 +5,19 @@ All notable changes to this project are recorded here. The format follows
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html). Every figure quoted
 below is in, or worked out from, `outputs/results.json`.
 
+## [Unreleased]
+
+### Changed
+
+- `README.md` is a short plain-English front page. The previous README is now `docs/TECHNICAL_NOTES.md`.
+- The notebook opens by inspecting and cleaning the raw files, with a table of what was found, what was done and
+  why. It is shorter: 214 cells instead of 367. No model figure changes.
+
+### Fixed
+
+- The text said a borrower may go without when a loan falls short. In 93% of loans the borrower was paid before the
+  loan was posted, so the shortfall mostly falls on the local partner.
+
 ## [1.1.0] - 2026-10-25
 
 The notebook becomes a guided build a newcomer can follow cell by cell. No

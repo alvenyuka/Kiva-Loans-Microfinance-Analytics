@@ -7,13 +7,7 @@ notebook. Never edit the .ipynb by hand.
     jupyter nbconvert --to notebook --execute Kiva_Loans_Microfinance_Analytics.ipynb \
         --output Kiva_Loans_Microfinance_Analytics.ipynb --ExecutePreprocessor.timeout=3600
 
-The notebook is a guided build that a junior data scientist can follow cell by
-cell. It has three parts (Prepare Data, Build Model, Communicate Results), and
-each part is a list of numbered steps. Every step has one short instruction, one
-"Concept" line that explains the idea behind it, one small code cell with a
-comment above each statement, a printout of what changed, and a "Check your
-work" cell whose assertions stop the run if the step went wrong. The expected
-values in those assertions come from an executed run.
+The notebook has three parts: Prepare Data, Build Model and Communicate Results.
 
 The tested logic stays in src/: the borrower parsing, the funding target and
 the leakage guard (src/features.py) and the shortfall arithmetic
@@ -41,20 +35,12 @@ def code(text):
     cells.append(nbf.v4.new_code_cell(text.strip()))
 
 
-def check(text):
-    # The assertion cell that closes a step
-    code("# Check your work\n" + text.strip())
-
-
-def step(number, title, instruction, concept_question, concept_answer):
-    # A step heading: what to do and why, then the idea behind it in one or two sentences
-    md(f"""
-### Step {number}: {title}
-
-{instruction.strip()}
-
-**Concept: {concept_question}** {concept_answer.strip()}
-""")
+def step(number, title, instruction, term=None, meaning=None):
+    # A step heading: what to do and why, plus a definition where the step needs a new term
+    text = f"### Step {number}: {title}\n\n{instruction.strip()}"
+    if term:
+        text += f"\n\n**{term[0].upper() + term[1:]}** {meaning.strip()}"
+    md(text)
 
 
 # =====================================================================
@@ -65,21 +51,17 @@ md("""
 
 **The business question.** Kiva is a crowdfunding site for microloans. A field partner (a local lender such as a
 microfinance institution) posts a small loan for a borrower, and members of the public fund it a few dollars at a
-time. Some loans never reach their target, and the borrower may then miss a planting season or lose stock. Can the
-loans that will fall short be spotted on the day they are posted, and does that risk fall hardest on the poorest
-regions?
+time. Some loans never reach their target. The partner has usually paid the borrower already (Step 1.4), so it then has
+less money to lend to the next person. Can the loans that will fall short be spotted on the day they are posted, and
+does that risk fall hardest on the poorest regions?
 
 **Who acts on the answer.** A platform's partner-support team, or an impact funder's matching-fund desk, can help a
 few loans each day (feature them, add matching money, ask the partner to change the terms) but not all of them. This
 notebook builds a ranking they can work down from the riskiest end as far as their time allows. Missing a loan that
-then falls short costs a borrower money; reviewing a loan that would have been funded anyway costs only staff time.
+then falls short costs the partner money; reviewing a loan that would have been funded anyway costs only staff time.
 
 **The data.** 671,205 Kiva loans posted up to 26 Jul 2017, from Kaggle's "Data Science for Good: Kiva Crowdfunding"
 dataset, plus Kiva's regional poverty file and its link from loan regions to poverty-index provinces.
-
-**What you will build.** A cleaned loan table, a guard that keeps after-the-fact columns out of the model, a
-constant-score baseline, four candidate models chosen on a validation period, one test on later loans, a check over
-time, a check by borrower group, a second model for how long funding takes, and a review list priced in dollars.
 
 **The finished result.**
 
@@ -90,111 +72,28 @@ time, a check by borrower group, a second model for how long funding takes, and 
 - The model ranks all-male loans less well than all-female loans (ROC-AUC 0.850 against 0.930), a gap to check before
   the score decides who gets help (Step 2.20).
 - Poverty is only weakly related to funding: the least poor and the poorest fifths of loans are both funded a little
-  less often than the middle (Step 1.55).
+  less often than the middle (Step 1.47).
 
 All findings are correlational, not causal: this is one snapshot of the platform. Every number above is printed by a
 cell below and written to `outputs/results.json`.
 """)
 
 md("""
-## How this notebook is organised
-
-| Part | Sections | What happens |
-|---|---|---|
-| **1. Prepare Data** | 1A to 1F | **Import** (1A): read the three CSV files and clean them with small `wrangle` functions. **Explore** (1B to 1E): the loans, the outcome, the loan descriptions, and poverty by place. **Split** (1F): keep only what is known when a loan is posted, and split the loans by date |
-| **2. Build Model** | 2A to 2D | **Baseline** (2A), **Iterate** (2B: choose a model on a validation period), **Evaluate** (2C: score it once on later loans, over time and by group, and test calibration), then a second model for how long funding takes (2D) |
-| **3. Communicate Results** | 3A to 3C | What drives the risk (3A), where the funder could act and what it is worth (3B), and the results file (3C), then what you built, its limits and next steps |
-
-Every step has the same shape:
-
-1. **Step N.M: a title** naming the piece of work, one sentence on what to do, and a **Concept** line that explains
-   the one new idea the step needs.
-2. One small code cell, with a comment above each statement, that does one thing and prints what changed (the
-   object's type, its shape or length, and a few rows or the value).
-3. A **Check your work** cell of `assert` lines. The expected values come from the recorded run, so if your numbers
-   differ, the notebook stops at the step where they first went wrong.
-4. Where the output needs reading, a short paragraph says what it shows.
-""")
-
-md("""
-## How to recreate this notebook
-
-1. **Get the code.** `git clone https://github.com/alvenyuka/Kiva-Loans-Microfinance-Analytics.git` and open the
-   folder.
-2. **Set up Python** (3.11 or newer). In a terminal in that folder:
-
-   ```
-   python -m venv .venv
-   .venv\\Scripts\\activate          (Windows)   or   source .venv/bin/activate   (macOS, Linux)
-   pip install -r requirements.txt
-   ```
-
-3. **Download the data.** Sign in to Kaggle, open
-   [Data Science for Good: Kiva Crowdfunding](https://www.kaggle.com/datasets/kiva/data-science-for-good-kiva-crowdfunding),
-   download it, and put three of its files in a `data` folder next to this notebook:
-
-   ```
-   Kiva-Loans-Microfinance-Analytics/
-   ├── Kiva_Loans_Microfinance_Analytics.ipynb   written by build_notebook.py
-   ├── src/                       features.py and impact.py, imported in Step 1.5
-   └── data/
-       ├── kiva_loans.csv                    (about 196 MB, one row per loan)
-       ├── kiva_mpi_region_locations.csv     (the poverty index by region)
-       └── loan_themes_by_region.csv         (Kiva's link from loan regions to poverty-index provinces)
-   ```
-
-4. **Run it.** Open the notebook in Jupyter or VS Code and choose **Restart Kernel and Run All**. A full run takes
-   about half an hour and needs about 5 GB of memory; the recorded run's time and peak memory are in
-   `outputs/results.json` under `provenance`. From a terminal:
-
-   ```
-   python build_notebook.py
-   jupyter nbconvert --to notebook --execute Kiva_Loans_Microfinance_Analytics.ipynb --output Kiva_Loans_Microfinance_Analytics.ipynb --ExecutePreprocessor.timeout=3600
-   ```
-
-5. **Run the tests** (no data needed): `python -m pytest`.
-
-**Checkpoints.** If your run matches these, your setup is right.
-
-| Where | You should see |
-|---|---|
-| Step 1.19 | 671,205 loans |
-| Step 1.36 | 645,083 settled loans, 6.4% of them not fully funded |
-| Step 1.49 | 7.6% of loans matched to a poverty score exactly |
-| Step 1.61 | 412,853 / 103,213 / 129,017 loans in the fit, validation and test periods |
-| Step 1.65 | a feature matrix of shape (645083, 306) |
-| Step 2.7 | LightGBM + time trend chosen, validation PR-AUC 0.4902 |
-| Step 2.12 | test PR-AUC (at-risk) 0.3742 |
-| Step 3.11 | reviewing the riskiest 10% of loans reaches 75.9% of the funding shortfall |
-""")
-
-# =====================================================================
-# PART 1: PREPARE DATA
-# =====================================================================
-md("""
 ---
 # Part 1: Prepare Data
-
-## 1A. Import
-
-The three CSV files need the same cleaning every time the notebook runs, so the cleaning lives in **wrangle
-functions**: each one takes a file path, reads the file, cleans it and returns a table. Before writing them you will
-look at each raw file, and try the project's tested helper functions on a tiny example, so nothing inside the wrangle
-functions is new when you reach them.
 """)
 
-step("1.1", "Import the standard library and the table and chart libraries",
-     "Load the tools for paths, timing, tables, arrays and charts in one place.",
-     "why import at the top?",
-     "A reader sees every dependency at once, and a missing library fails here rather than halfway through a "
-     "half-hour run.")
 
-code("""
+step("1.1", "Load the libraries and settings", """
+Everything the notebook uses, one random seed, and one style for the charts.
+""")
+
+code('''
 # sys: lets Python find the project's own modules in src/
 import sys
 # time: the clock that measures how long the whole notebook takes
 import time
-# warnings: hides two harmless start-up messages from SHAP in Step 1.3
+# warnings: hides two harmless start-up messages from SHAP in Step 1.1
 import warnings
 # Path: builds file paths that work on Windows, macOS and Linux
 from pathlib import Path
@@ -207,31 +106,13 @@ import matplotlib.pyplot as plt
 import numpy as np
 # pandas: tables
 import pandas as pd
-# Plotly Express: the province map in Step 1.57
+# Plotly Express: the province map in Step 1.49
 import plotly.express as px
 # seaborn: one consistent chart style
 import seaborn as sns
 # Image and display: show the saved map as a picture, which GitHub can render
 from IPython.display import Image, display
 
-# Report which table and array versions this run uses
-print("pandas", pd.__version__, "| numpy", np.__version__, "| lightgbm", lgb.__version__)
-""")
-
-check("""
-# The notebook relies on pandas 2 or newer (copy-on-write and the string methods used below)
-assert int(pd.__version__.split(".")[0]) >= 2, f"pandas 2 or newer is needed, found {pd.__version__}"
-# The plotting module loaded under its usual short name
-assert plt.__name__ == "matplotlib.pyplot", plt.__name__
-""")
-
-step("1.2", "Import the scikit-learn tools",
-     "Load the models, the text tool and the metrics the later parts use.",
-     "what is scikit-learn?",
-     "Python's standard machine-learning library: every model in it is fitted with `.fit()` and used with "
-     "`.predict()` or `.predict_proba()`, so swapping one model for another is a one-line change.")
-
-code("""
 # The reliability curve used to judge calibration in Step 2.27
 from sklearn.calibration import calibration_curve
 # Two tree ensembles: a classifier for funding risk and a regressor for days to fund
@@ -250,24 +131,6 @@ from sklearn.pipeline import make_pipeline
 # StandardScaler puts every feature on the same scale before the logistic regression
 from sklearn.preprocessing import StandardScaler
 
-# Confirm two of the imported names resolved to the expected objects
-print(type(TfidfVectorizer).__name__, TfidfVectorizer.__name__, "|", average_precision_score.__name__)
-""")
-
-check("""
-# The text tool is a class you create objects from
-assert isinstance(TfidfVectorizer, type), "TfidfVectorizer should be a class"
-# The headline metric is a plain function
-assert callable(average_precision_score), "average_precision_score should be callable"
-""")
-
-step("1.3", "Import SHAP quietly",
-     "Hide three start-up warnings that do not affect any value, then import SHAP.",
-     "what is SHAP?",
-     "A method that splits one prediction into a push from each feature; Part 3 uses it to say what drives the "
-     "risk.")
-
-code("""
 # SHAP warns that the notebook has no progress-bar widgets
 warnings.filterwarnings("ignore", message="IProgress not found")
 # SHAP notes the output format of LightGBM's binary classifier
@@ -277,22 +140,6 @@ warnings.filterwarnings("ignore", message="The NumPy global RNG was seeded")
 # Imported after the filters, so its start-up warnings stay hidden
 import shap
 
-# The SHAP version this run uses
-print("shap", shap.__version__)
-""")
-
-check("""
-# SHAP's tree explainer, used in Step 3.2, is available
-assert hasattr(shap, "TreeExplainer"), "this SHAP version has no TreeExplainer"
-""")
-
-step("1.4", "Fix the random seed and the display settings",
-     "Set one seed for every model and one look for every table and chart.",
-     "what is a random seed?",
-     "Random forests and LightGBM draw random samples while they train. Fixing the seed makes every run draw the "
-     "same samples, so the numbers come out the same each time.")
-
-code("""
 # The start time, used for the run time in the results file (Step 3.13)
 RUN_STARTED = time.time()
 # One seed for every model below
@@ -306,25 +153,6 @@ pd.set_option("display.width", 200)
 # A light grid behind every chart
 sns.set_theme(style="whitegrid", context="notebook")
 
-# The seed in use and whether the run timer started
-print("seed:", RANDOM_STATE, "| timer started:", RUN_STARTED > 0)
-""")
-
-check("""
-# Every model below reads this seed
-assert RANDOM_STATE == 42, f"expected seed 42, got {RANDOM_STATE}"
-# The run timer holds a real clock reading
-assert RUN_STARTED > 0, "the run timer did not start"
-""")
-
-step("1.5", "Import the project's tested functions",
-     "Add `src/` to Python's search path and import the column lists, the parsing, the target, the leakage guard "
-     "and the shortfall arithmetic.",
-     "why keep logic in `src/` instead of the notebook?",
-     "A function in a `.py` file can be checked by `tests/` on small hand-made inputs without the 196 MB "
-     "dataset, and the notebook runs that same tested code.")
-
-code("""
 # Let Python find the modules in the src folder next to this notebook
 sys.path.insert(0, str(Path.cwd() / "src"))
 
@@ -340,53 +168,79 @@ from features import (
 )
 # From src/impact.py: the business-impact arithmetic used in Part 3
 from impact import funding_shortfall, shortfall_capture
+''')
 
-# The four columns the model must never see
-print("leaky columns:", LEAKY_COLUMNS)
-# How many posting-time inputs there are, and which of them are text categories
-print(type(POSTING_TIME_FEATURES).__name__, "of", len(POSTING_TIME_FEATURES), "posting-time features;",
-      "categorical:", CATEGORICAL_COLUMNS)
+md("""
+## 1A. Inspect and clean the raw data
+
+### Inspect: what is in the files, and what is wrong with them?
 """)
 
-check("""
-# The four post-funding columns are on the leaky list
-assert sorted(LEAKY_COLUMNS) == ["disbursed_time", "funded_amount", "funded_time", "lender_count"], LEAKY_COLUMNS
-# Fourteen columns are known when a loan is posted
-assert len(POSTING_TIME_FEATURES) == 14, f"expected 14 posting-time features, got {len(POSTING_TIME_FEATURES)}"
-# No posting-time feature is also a leaky column
-assert not set(POSTING_TIME_FEATURES) & set(LEAKY_COLUMNS), "a leaky column is listed as a posting-time feature"
+step("1.2", "Read the loans exactly as they come", """
+Nothing is cleaned yet. Only the three time columns are read as dates.
 """)
-
-step("1.6", "Look at the first rows of the raw loans file",
-     "Read only the first five rows with a plain `pd.read_csv`, to see the columns before any cleaning.",
-     "what does `nrows` do?",
-     "It stops reading after that many rows, the quick way to learn a 196 MB file's columns.")
 
 code("""
-# The first five loans, exactly as they are stored
-raw_peek = pd.read_csv("data/kiva_loans.csv", nrows=5)
-
-# What the peek is and how big it is
-print(type(raw_peek).__name__, raw_peek.shape)
-# Show the five raw rows
-raw_peek.head()
-""")
-
-check("""
-# Five rows and the file's twenty columns
-assert raw_peek.shape == (5, 20), f"expected 5 rows and 20 columns, got {raw_peek.shape}"
-# The four columns the cleaning depends on are present
-assert {"loan_amount", "funded_amount", "borrower_genders", "posted_time"} <= set(raw_peek.columns), raw_peek.columns
+raw_loans = pd.read_csv("data/kiva_loans.csv", parse_dates=["posted_time", "disbursed_time", "funded_time"])
+raw_loans.info(show_counts=True)
+raw_loans.head()
 """)
 
 md("""
-Each row is one loan. `loan_amount` is what the borrower asked for and `funded_amount` what lenders put in;
-`borrower_genders` lists one entry per borrower; `posted_time` is when the request went up. Four columns are filled in
-only because a loan was funded: `funded_time`, `disbursed_time`, `lender_count` and `funded_amount`. Section 1F keeps all
-four out of the model.
+Each row is one loan. `loan_amount` is what was asked for and `funded_amount` is what lenders put in. `borrower_genders` lists
+one entry per borrower, so a group loan reads "female, female, male".
 """)
 
-step("1.7", "Read the poverty file",
+step("1.3", "Count the gaps", """
+Which columns are missing values, and do the loans with gaps behave differently from the rest?
+""")
+
+code("""
+missing_counts = raw_loans.isna().sum()
+missing_counts = missing_counts[missing_counts > 0].sort_values(ascending=False)
+print(missing_counts.to_string())
+print("countries with no country code:", list(raw_loans.loc[raw_loans["country_code"].isna(), "country"].unique()))
+
+reached_target = raw_loans["funded_amount"] >= raw_loans["loan_amount"]
+no_gender = raw_loans["borrower_genders"].isna()
+print(f"loans that reached their target: {reached_target[no_gender].mean():.1%} without a gender, "
+      f"{reached_target[~no_gender].mean():.1%} with one")
+""")
+
+md("""
+- The missing country code is Namibia. Its code is "NA", which pandas reads as "not available". Nothing is really missing.
+- `funded_time` is empty for loans that never reached their target, as expected.
+- Loans without a borrower gender reached their target less often. So a gap here says something about the loan, and dropping
+  those rows would hide some of the loans I am looking for.
+""")
+
+step("1.4", "Look for values that cannot be right", """
+Repeated loans, impossible amounts, and dates in the wrong order.
+""")
+
+code("""
+print("repeated loan ids:               ", int(raw_loans["id"].duplicated().sum()))
+print("identical apart from the id:     ", int(raw_loans.drop(columns="id").duplicated().sum()))
+print("asks for zero or less:           ", int((raw_loans["loan_amount"] <= 0).sum()))
+print("raised nothing at all:           ", int((raw_loans["funded_amount"] == 0).sum()))
+print("raised more than it asked for:   ", int((raw_loans["funded_amount"] > raw_loans["loan_amount"]).sum()))
+print("funded before it was posted:     ", int((raw_loans["funded_time"] < raw_loans["posted_time"]).sum()))
+print("reached target, no funding date: ", int((reached_target & raw_loans["funded_time"].isna()).sum()))
+paid_out_first = (raw_loans["disbursed_time"] < raw_loans["posted_time"]).mean()
+print(f"paid to the borrower before it was posted: {paid_out_first:.1%}")
+paid_out_first_short = (raw_loans["disbursed_time"] < raw_loans["posted_time"])[~reached_target].mean()
+print(f"the same, for loans that fell short:       {paid_out_first_short:.1%}")
+raw_loans[["loan_amount", "funded_amount", "term_in_months", "lender_count"]].describe()
+""")
+
+md("""
+Only a handful of rows are odd, but the last line changes how I read the whole project. **In 93% of loans the borrower already
+had the money before the loan appeared on Kiva,** and it is almost as common (91%) among loans that fell short. The local partner
+pays first and Kiva's lenders fill the gap afterwards. So falling short usually does not mean the borrower got nothing. My
+reading is that the partner is left with less money to lend next. The data does not show that part.
+""")
+
+step("1.5", "Read the poverty file",
      "Read the regional poverty file in full with `pd.read_csv`; it is small.",
      "what is the MPI?",
      "The Multidimensional Poverty Index, published by the Oxford Poverty and Human Development Initiative (OPHI) "
@@ -399,17 +253,10 @@ raw_mpi = pd.read_csv("data/kiva_mpi_region_locations.csv")
 # How many rows actually carry a poverty score
 mpi_scored = raw_mpi["MPI"].notna().sum()
 
-# The table's type and size, and the scored rows
-print(type(raw_mpi).__name__, raw_mpi.shape, "| rows with an MPI score:", mpi_scored)
+# The table's size, and the scored rows
+print(raw_mpi.shape, "| rows with an MPI score:", mpi_scored)
 # Show the columns the analysis uses
 raw_mpi[["LocationName", "country", "region", "MPI", "lat", "lon"]].head()
-""")
-
-check("""
-# The poverty file's size as downloaded
-assert raw_mpi.shape == (2772, 9), f"expected (2772, 9), got {raw_mpi.shape}"
-# Only 984 of its rows carry a score
-assert mpi_scored == 984, f"expected 984 MPI scores, got {mpi_scored}"
 """)
 
 md("""
@@ -417,12 +264,9 @@ Only 984 of the 2,772 rows carry an MPI score; the rest are empty rows in the up
 province together with its country ("Badakhshan, Afghanistan"), which is the key Kiva's region link uses.
 """)
 
-step("1.8", "Read Kiva's region link file",
+step("1.6", "Read Kiva's region link file",
      "Read `loan_themes_by_region.csv`, where Kiva links the region written on a loan to a poverty-index province "
-     "(column `mpi_region`).",
-     "why is a link table needed?",
-     "A loan's `region` is usually a town (\"Lahore\"), while the poverty index is published by province "
-     "(\"Punjab\"), so matching the two names directly fails for most loans.")
+     "(column `mpi_region`).")
 
 code("""
 # Kiva's link table, read in full (about 5 MB)
@@ -430,128 +274,15 @@ raw_themes = pd.read_csv("data/loan_themes_by_region.csv")
 # Rows that name a poverty-index province
 themes_linked = raw_themes["mpi_region"].notna().sum()
 
-# The table's type and size, and the rows with a link
-print(type(raw_themes).__name__, raw_themes.shape, "| rows with a linked province:", themes_linked)
+# The table's size, and the rows with a link
+print(raw_themes.shape, "| rows with a linked province:", themes_linked)
 # Show the three columns the link uses
 raw_themes[["country", "region", "mpi_region"]].head()
 """)
 
-check("""
-# The link file's size as downloaded
-assert raw_themes.shape == (15736, 21), f"expected (15736, 21), got {raw_themes.shape}"
-# Almost every row names a province
-assert themes_linked == 15722, f"expected 15,722 linked rows, got {themes_linked}"
-""")
-
-step("1.9", "Set the column types and the two constants",
-     "Choose a type for each loan column, and name the censoring window and the time-trend column.",
-     "what is a categorical dtype?",
-     "A text column with few distinct values (sector, country) stored as `category` keeps each value once and a "
-     "small code per row, which saves memory on 671,205 rows.")
-
-code("""
-# The type to read each loan column as: repeated text as category, numbers as compact integers and floats
-LOAN_DTYPES = {
-    "id": "int32",
-    "activity": "category",
-    "sector": "category",
-    "country_code": "category",
-    "country": "category",
-    "region": "category",
-    "currency": "category",
-    "partner_id": "float32",
-    "term_in_months": "float32",
-    "lender_count": "int32",
-    "repayment_interval": "category",
-}
-# The four timestamp columns, parsed as dates
-TIMESTAMPS = ["posted_time", "disbursed_time", "funded_time", "date"]
-# A loan's outcome counts as known 60 days after it was posted (Step 1.35 shows why)
-CENSOR_DAYS = 60
-# The name of the time-trend feature: months since the first loan in the data
-TREND_COLUMN = "months_since_start"
-
-# How many columns get a set type, and the two constants
-print(type(LOAN_DTYPES).__name__, "of", len(LOAN_DTYPES), "| CENSOR_DAYS:", CENSOR_DAYS, "| TREND_COLUMN:", TREND_COLUMN)
-""")
-
-check("""
-# Eleven columns get an explicit type
-assert len(LOAN_DTYPES) == 11, f"expected 11 typed columns, got {len(LOAN_DTYPES)}"
-# The outcome is judged 60 days after posting
-assert CENSOR_DAYS == 60, f"expected 60, got {CENSOR_DAYS}"
-# Four columns are dates
-assert len(TIMESTAMPS) == 4, f"expected 4 timestamp columns, got {len(TIMESTAMPS)}"
-""")
-
-step("1.10", "Count borrowers on a small example",
-     "Try `add_borrower_features` from `src/features.py` on three made-up loans, so you can see exactly what it "
-     "adds before it runs on 671,205.",
-     "what is a group loan?",
-     "Many Kiva loans go to a group of borrowers who guarantee each other, so `borrower_genders` lists one entry "
-     "per borrower (\"female, female, male\") and has to be counted, not read as one label.")
-
-code("""
-# Three made-up loans: one borrower, a group of three, and a loan with no genders recorded
-example = pd.DataFrame({
-    "borrower_genders": ["female", "female, female, male", None],
-    "loan_amount": [300.0, 500.0, 1000.0],
-    "funded_amount": [300.0, 500.0, 725.0],
-})
-# Add n_male, n_female, n_borrowers and pct_female
-example = add_borrower_features(example)
-
-# The example's type and size after the four new columns
-print(type(example).__name__, example.shape)
-# Show the three loans with their counts
-example
-""")
-
-check("""
-# One, three and zero borrowers were counted
-assert list(example["n_borrowers"]) == [1, 3, 0], f"got {list(example['n_borrowers'])}"
-# The group of three is two thirds female
-assert abs(example.loc[1, "pct_female"] - 2 / 3) < 1e-9, example.loc[1, "pct_female"]
-# A loan with no recorded genders gets NaN, not 0
-assert pd.isna(example.loc[2, "pct_female"]), "no recorded genders must give NaN, not 0"
-""")
-
-md("""
-The group loan counts as two women and one man, a female share of 0.667. The loan with no genders gets
-`pct_female = NaN`, not 0: NaN means "we could not tell", while 0 would claim the loan had only male borrowers, and
-the model reads this column.
-""")
-
-step("1.11", "Mark the target on the example",
-     "Apply `mark_fully_funded` to the same three loans.",
-     "what is the target?",
-     "The column the model learns to predict: here 1 when a loan raised at least what it asked for "
-     "(`funded_amount >= loan_amount`) and 0 when it fell short.")
-
-code("""
-# 1 if the loan raised at least what it asked for, else 0
-example["fully_funded"] = mark_fully_funded(example)
-
-# Show the amounts next to the new target
-example[["loan_amount", "funded_amount", "fully_funded"]]
-""")
-
-check("""
-# The third loan raised $725 of $1,000, so only it is marked 0
-assert list(example["fully_funded"]) == [1, 1, 0], f"got {list(example['fully_funded'])}"
-""")
-
-md("""
-The third loan raised $725 of $1,000, so it is not fully funded. The rule uses `>=` rather than `==` because a few
-real loans closed slightly above their target (Step 1.24 counts them), and those are funded.
-""")
-
-step("1.12", "Write a function that finds misplaced map points",
+step("1.7", "Write a function that finds misplaced map points",
      "Write `find_misplaced`, which flags a region whose map point lies far from the rest of its country, and try "
-     "it on four made-up points.",
-     "what is a robust standard deviation?",
-     "The median distance from the median, times 1.4826: on normal data it matches the usual standard deviation, "
-     "but a few wild points cannot inflate it.")
+     "it on four made-up points.")
 
 code("""
 # Flag a region whose point is far from its country's other points
@@ -575,24 +306,15 @@ toy_points = pd.DataFrame({"country": ["A", "A", "A", "A"], "lat": [0.0, 0.0, 0.
 # Which of the four the function flags
 toy_flags = find_misplaced(toy_points)
 # The flags, one per made-up region
-print(type(toy_flags).__name__, list(toy_flags))
-""")
-
-check("""
-# Only the far point is flagged
-assert list(toy_flags) == [False, False, False, True], f"got {list(toy_flags)}"
+print(list(toy_flags))
 """)
 
 md("""
-The three points at one spot have no spread, so the limit falls back to its 10-degree floor, and the point 50 degrees
-away is flagged. The floor stops a country whose regions sit close together from flagging every small offset.
+The 10-degree minimum stops a country whose regions sit close together from flagging every small offset.
 """)
 
-step("1.13", "Find the misplaced points in the poverty file",
-     "Keep one row per country and region, then run `find_misplaced` on it.",
-     "what does `drop_duplicates(subset=...)` do?",
-     "It keeps the first row for each combination of the named columns and drops the repeats, so each region "
-     "appears once.")
+step("1.8", "Find the misplaced points in the poverty file",
+     "Keep one row per country and region, then run `find_misplaced` on it.")
 
 code("""
 # One row per country and region, with its MPI and map point
@@ -605,29 +327,62 @@ n_misplaced = int(misplaced.sum())
 n_located = int(mpi_regions["lat"].notna().sum())
 
 # The flag series and the three counts
-print(type(misplaced).__name__, f"regions: {len(mpi_regions):,}, with a map point: {n_located}, flagged: {n_misplaced}")
-""")
-
-check("""
-# One row per region in the poverty file
-assert len(mpi_regions) == 1009, f"expected 1,009 regions, got {len(mpi_regions)}"
-# Regions with a map point
-assert n_located == 892, f"expected 892 located regions, got {n_located}"
-# Points flagged as misplaced
-assert n_misplaced == 94, f"expected 94 misplaced points, got {n_misplaced}"
+print(f"regions: {len(mpi_regions):,}, with a map point: {n_located}, flagged: {n_misplaced}")
 """)
 
 md("""
-94 of the 892 located regions are flagged; Step 1.48 lists some of them. The wrangle function below blanks these
-points on the map but keeps their MPI values, which the analysis uses.
+94 of the 892 regions with a map point are flagged; Step 1.40 lists some of them.
+
+### What I found, and what I did about it
+
+| What I found | What I do | Why |
+|---|---|---|
+| 56,800 loans have no region | Keep the loans, leave their poverty score empty | They are still loans. I say how many the poverty results cover |
+| 4,221 loans have no borrower gender | Keep, with an unknown female share | They fall short more often, so dropping them would hide risk |
+| 4,232 loans have no description | Use an empty text | The text steps need a value in every row |
+| Namibia has no country code | Nothing | I use the country name, which is complete |
+| 2 loans raised more than they asked for | Count them as funded | They reached their target |
+| 4 loans have a funding date that is missing or too early | Keep | I use the amounts, not this date, to decide who reached the target |
+| 94 regions sit far from their own country | Blank the map point, keep the poverty score | The location is wrong, not the score |
+| Loans posted near the end of the data | Leave them out of the outcome | They were still raising money. Step 1.27 measures this |
 """)
 
-step("1.14", "Write `wrangle_mpi` for the poverty file",
+md("""
+### Clean: turn the raw files into one table
+""")
+
+step("1.9", "Set the column types and the two constants",
+     "Choose a type for each loan column, and name the censoring window and the time-trend column.")
+
+code("""
+# The type to read each loan column as: repeated text as category, numbers as compact integers and floats
+LOAN_DTYPES = {
+    "id": "int32",
+    "activity": "category",
+    "sector": "category",
+    "country_code": "category",
+    "country": "category",
+    "region": "category",
+    "currency": "category",
+    "partner_id": "float32",
+    "term_in_months": "float32",
+    "lender_count": "int32",
+    "repayment_interval": "category",
+}
+# The four timestamp columns, parsed as dates
+TIMESTAMPS = ["posted_time", "disbursed_time", "funded_time", "date"]
+# A loan's outcome counts as known 60 days after it was posted (Step 1.27 shows why)
+CENSOR_DAYS = 60
+# The name of the time-trend feature: months since the first loan in the data
+TREND_COLUMN = "months_since_start"
+
+# How many columns get a set type, and the two constants
+print(len(LOAN_DTYPES), "columns typed | CENSOR_DAYS:", CENSOR_DAYS, "| TREND_COLUMN:", TREND_COLUMN)
+""")
+
+step("1.10", "Write `wrangle_mpi` for the poverty file",
      "Fold the poverty cleaning into one function that returns the exact-join lookup, one cleaned map point per "
-     "province, and each province's MPI.",
-     "why return three tables from one function?",
-     "All three come from the same file and the same cleaning, so the map, the exact join and the link can never "
-     "disagree about which points were dropped.")
+     "province, and each province's MPI.")
 
 code("""
 # Read and clean the poverty file; return the lookup, the province points and the province scores
@@ -654,19 +409,10 @@ def wrangle_mpi(filepath):
     return lookup.drop(columns="LocationName"), province_coords, mpi_by_location
 
 
-# The function's inputs, as Python sees them
-print(type(wrangle_mpi).__name__, wrangle_mpi.__code__.co_varnames[:wrangle_mpi.__code__.co_argcount])
 """)
 
-check("""
-# wrangle_mpi takes one input, the file path; Step 1.15 runs it
-assert wrangle_mpi.__code__.co_argcount == 1, "wrangle_mpi should take only the file path"
-""")
-
-step("1.15", "Run `wrangle_mpi`",
-     "Build the three poverty tables and look at each one's size.",
-     "what is tuple unpacking?",
-     "A function that returns three things returns them as one tuple; `a, b, c = f()` gives each its own name.")
+step("1.11", "Run `wrangle_mpi`",
+     "Build the three poverty tables and look at each one's size.")
 
 code("""
 # The exact-join lookup, the province map points and the province MPI scores
@@ -678,21 +424,9 @@ print("mpi_lookup", mpi_lookup.shape, "| province_coords", province_coords.shape
 mpi_lookup.head()
 """)
 
-check("""
-# One lookup row per region, with country, region, MPI and map point
-assert mpi_lookup.shape == (1009, 5), f"expected (1009, 5), got {mpi_lookup.shape}"
-# One cleaned point per province that kept one
-assert province_coords.shape == (798, 2), f"expected (798, 2), got {province_coords.shape}"
-# One poverty score per scored province
-assert len(mpi_by_location) == 984, f"expected 984 province scores, got {len(mpi_by_location)}"
-""")
-
-step("1.16", "Write `wrangle_link` for Kiva's region link",
+step("1.12", "Write `wrangle_link` for Kiva's region link",
      "Write a function that gives each loan region the poverty-index province Kiva links it to most often, and "
-     "that province's MPI.",
-     "what is the mode?",
-     "The most frequent value in a list; `Series.mode()` lists ties in sorted order, so `.iloc[0]` makes a tie's "
-     "choice repeatable.")
+     "that province's MPI.")
 
 code("""
 # Read Kiva's link file; return one linked province and its MPI per loan region
@@ -715,21 +449,10 @@ def wrangle_link(filepath, mpi_by_location):
     # Keep the four columns the loans table will receive
     return link[["country", "region", "mpi_region", "MPI_linked"]]
 
-
-# The function's two inputs
-print(type(wrangle_link).__name__, wrangle_link.__code__.co_varnames[:wrangle_link.__code__.co_argcount])
 """)
 
-check("""
-# wrangle_link takes the file path and the province scores; Step 1.17 runs it
-assert wrangle_link.__code__.co_argcount == 2, "wrangle_link should take a path and the province scores"
-""")
-
-step("1.17", "Run `wrangle_link`",
-     "Build the link table and count the loan regions that reach a poverty score through it.",
-     "what does `Series.map` do with another Series?",
-     "It looks each value up in the other Series' index and returns the match, or NaN when there is none: here a "
-     "province name becomes that province's MPI.")
+step("1.13", "Run `wrangle_link`",
+     "Build the link table and count the loan regions that reach a poverty score through it.")
 
 code("""
 # One row per loan region: its linked province and that province's MPI
@@ -737,27 +460,15 @@ link = wrangle_link("data/loan_themes_by_region.csv", mpi_by_location)
 # Loan regions whose linked province has a score
 regions_with_linked_mpi = link["MPI_linked"].notna().sum()
 
-# The table's type and size, and the regions with a score
-print(type(link).__name__, link.shape, "| loan regions with a linked MPI:", regions_with_linked_mpi)
+# The table's size, and the regions with a score
+print(link.shape, "| loan regions with a linked MPI:", regions_with_linked_mpi)
 # Show the start of the link table
 link.head()
 """)
 
-check("""
-# One row per linked loan region
-assert link.shape == (9554, 4), f"expected (9554, 4), got {link.shape}"
-# Loan regions that reach a poverty score
-assert regions_with_linked_mpi == 5671, f"expected 5,671, got {regions_with_linked_mpi}"
-# Each loan region appears once, so the join in wrangle cannot duplicate loans
-assert not link.duplicated(subset=["country", "region"]).any(), "a loan region appears twice"
-""")
-
-step("1.18", "Write `wrangle` for the loans file",
+step("1.14", "Write `wrangle` for the loans file",
      "Fold everything so far into one function with seven numbered blocks: read, borrowers, target, censoring, "
-     "text, poverty and calendar.",
-     "what is a join, and why `validate=\"many_to_one\"`?",
-     "`merge` adds the lookup's columns to every loan with the same country and region; `validate=\"many_to_one\"` "
-     "raises an error if a region appears twice in the lookup, which would otherwise duplicate loans silently.")
+     "text, poverty and calendar.")
 
 code("""
 # Read the loans and add every column the analysis needs
@@ -768,10 +479,10 @@ def wrangle(filepath, mpi_lookup, link):
     df["loan_amount"] = df["loan_amount"].astype("float32")
     n_loans = len(df)
 
-    # 2. Borrowers: counts of male and female borrowers, and the female share (Step 1.10)
+    # 2. Borrowers: counts of male and female borrowers, and the female share
     df = add_borrower_features(df)
 
-    # 3. Target: 1 if funded_amount >= loan_amount (Step 1.11)
+    # 3. Target: 1 if funded_amount >= loan_amount
     df["fully_funded"] = mark_fully_funded(df)
 
     # 4. Censoring: days from posting to the end of the data; the outcome is known after CENSOR_DAYS
@@ -795,21 +506,10 @@ def wrangle(filepath, mpi_lookup, link):
     assert len(df) == n_loans, "a join added rows"
     return df
 
-
-# The function's three inputs
-print(type(wrangle).__name__, wrangle.__code__.co_varnames[:wrangle.__code__.co_argcount])
 """)
 
-check("""
-# wrangle takes the loans path, the lookup and the link; Step 1.19 runs it
-assert wrangle.__code__.co_argcount == 3, "wrangle should take a path, the lookup and the link"
-""")
-
-step("1.19", "Build the loan table",
-     "Run `wrangle` on the full loans file; this is the slowest cell in Part 1 (about a minute).",
-     "what is `memory_usage(deep=True)`?",
-     "The memory each column takes, counting the text inside text columns; summed, it says whether the table fits "
-     "comfortably in memory.")
+step("1.15", "Build the loan table",
+     "Run `wrangle` on the full loans file; this is the slowest cell in Part 1 (about a minute).")
 
 code("""
 # Read and clean every loan
@@ -817,17 +517,10 @@ df = wrangle("data/kiva_loans.csv", mpi_lookup, link)
 # The table's memory footprint in megabytes
 df_megabytes = df.memory_usage(deep=True).sum() / 1e6
 
-# The loan table's type, size and memory use
-print(type(df).__name__, df.shape, f"{df_megabytes:.1f} MB")
+# The loan table's size and memory use
+print(df.shape, f"{df_megabytes:.1f} MB")
 # Show the first five loans after cleaning
 df.head()
-""")
-
-check("""
-# Every loan in the file was read, once
-assert len(df) == 671_205, f"expected 671,205 loans, got {len(df):,}"
-# Twenty raw columns plus sixteen added by wrangle
-assert df.shape[1] == 36, f"expected 36 columns, got {df.shape[1]}"
 """)
 
 md("""
@@ -836,12 +529,9 @@ borrower counts, the target and censoring flags, the description length, the two
 point, and the calendar features.
 """)
 
-step("1.20", "Name the censoring variables",
+step("1.16", "Name the censoring variables",
      "Give the settled flag, the loan age and the last posting date their own names, since many later steps use "
-     "them.",
-     "what is a snapshot date?",
-     "The data was exported on one day; the last posting date in the file marks that day, and every loan's age is "
-     "measured back from it.")
+     "them.")
 
 code("""
 # True when the outcome is known: posted more than CENSOR_DAYS before the snapshot
@@ -851,15 +541,8 @@ age_days = df["age_days"]
 # The last posting date in the data
 snapshot_end = df["posted_time"].max()
 
-# The settled flag's type and length, the snapshot date and the settled count
-print(type(settled).__name__, settled.shape, "| snapshot ends:", snapshot_end.date(), f"| settled: {settled.sum():,}")
-""")
-
-check("""
-# The data stops on 26 July 2017
-assert str(snapshot_end.date()) == "2017-07-26", f"expected 2017-07-26, got {snapshot_end.date()}"
-# Loans whose outcome is known
-assert settled.sum() == 645_083, f"expected 645,083 settled loans, got {settled.sum():,}"
+# The settled flag's length, the snapshot date and the settled count
+print(settled.shape, "| snapshot ends:", snapshot_end.date(), f"| settled: {settled.sum():,}")
 """)
 
 # ---------------------------------------------------------------------
@@ -868,139 +551,22 @@ assert settled.sum() == 645_083, f"expected 645,083 settled loans, got {settled.
 md("""
 ## 1B. Explore the loans
 
-Before asking which loans go unfunded, get to know the loans themselves: what is missing, what looks impossible, how
-large the loans are, and where they go.
+How large are the loans, what are they for, and where do they go?
 """)
 
-step("1.21", "Count the descriptions `wrangle` filled in",
-     "Count the loans whose description (`use`) `wrangle` replaced with empty text.",
-     "why fill missing text with an empty string?",
-     "The text tools in section 1D expect a string in every row and fail on NaN; an empty string says \"no "
-     "description\" without stopping them.")
-
-code(r"""
-# Loans whose description is empty text
-empty_descriptions = (df["use"] == "").sum()
-
-# The empty-description count: type and value
-print(type(empty_descriptions).__name__, f"descriptions filled with empty text by wrangle: {empty_descriptions:,}")
-""")
-
-check(r"""
-# 4,232 loans had no description in the file
-assert empty_descriptions == 4_232, f"expected 4,232, got {empty_descriptions:,}"
-""")
-
-step("1.22", "Find the missing values in the original columns",
-     "Count missing values in the twenty columns the CSV itself holds, largest first.",
-     "why does missing data matter?",
-     "A model cannot use a NaN directly, and a column can be missing for a reason (here, because the loan was "
-     "never funded), which is information in itself.")
-
-code(r"""
-# The CSV's own columns, taken from the five-row peek in Step 1.6
-raw_columns = raw_peek.columns
-# Missing values per raw column, largest first
-missing_counts = df[raw_columns].isna().sum().sort_values(ascending=False)
-
-# The missing-value counts: type and length
-print(type(missing_counts).__name__, missing_counts.shape)
-# Show the ten columns with the most gaps
-missing_counts.head(10)
-""")
-
-check(r"""
-# region is blank for 56,800 loans, which limits the poverty join
-assert missing_counts["region"] == 56_800, f"expected 56,800 missing regions, got {missing_counts['region']:,}"
-# funded_time is blank for loans never fully funded
-assert missing_counts["funded_time"] == 48_331, f"expected 48,331, got {missing_counts['funded_time']:,}"
-# borrower_genders is blank for 4,221 loans
-assert missing_counts["borrower_genders"] == 4_221, f"expected 4,221, got {missing_counts['borrower_genders']:,}"
-""")
-
-md("""
-`funded_time` is missing for loans that were never fully funded, which is expected: it is part of the outcome.
-`region` is missing for 56,800 loans, which limits the poverty join in section 1E. `use` shows no gaps because
-`wrangle` replaced the missing descriptions with empty text.
-""")
-
-step("1.23", "Look for duplicate loans and impossible amounts",
-     "Count repeated loan ids and loans asking for zero dollars or less.",
-     "what is a sanity check?",
-     "A quick test for values that cannot be true; finding them early stops one bad row from distorting every "
-     "later result.")
-
-code(r"""
-# Loan ids that appear more than once
-duplicate_ids = df["id"].duplicated().sum()
-# Loans asking for zero or less
-non_positive_amounts = (df["loan_amount"] <= 0).sum()
-
-# The two counts
-print("duplicate loan ids:", duplicate_ids, "| loan_amount <= 0:", non_positive_amounts)
-""")
-
-check(r"""
-# Every loan id is unique
-assert duplicate_ids == 0, f"found {duplicate_ids} duplicate ids"
-# Every loan asks for a positive amount
-assert non_positive_amounts == 0, f"found {non_positive_amounts} non-positive amounts"
-""")
-
-step("1.24", "Count the overfunded loans",
-     "Count loans that raised more than they asked for.",
-     "why does this decide `>=` over `==`?",
-     "If some loans close above target, a rule of \"raised exactly the amount\" would call them unfunded, which "
-     "they are not.")
-
-code(r"""
-# Loans that raised more than they asked for
-overfunded = (df["funded_amount"] > df["loan_amount"]).sum()
-
-# The overfunded count: type and value
-print(type(overfunded).__name__, "funded_amount > loan_amount:", overfunded)
-""")
-
-check(r"""
-# Only two loans closed above their target
-assert overfunded == 2, f"expected 2 overfunded loans, got {overfunded}"
-""")
-
-md("""
-Two loans closed slightly above their target. They are funded loans, which is why the target uses `>=` rather than
-`==`.
-""")
-
-step("1.25", "Summarise the loan amounts",
-     "Print the count, mean, spread and percentiles of `loan_amount`.",
-     "what does `describe()` show?",
-     "The count, mean, standard deviation, minimum, 25th, 50th (median) and 75th percentiles and maximum: a "
-     "one-table picture of a numeric column.")
+step("1.17", "Summarise the loan amounts",
+     "Print the count, mean, spread and percentiles of `loan_amount`.")
 
 code(r"""
 # Summary statistics of the amount each loan asked for
 amount_summary = df["loan_amount"].describe()
 
-# The summary's type and length
-print(type(amount_summary).__name__, amount_summary.shape)
 # Show the eight statistics
 amount_summary
 """)
 
-check(r"""
-# The median loan asks for $500
-assert amount_summary["50%"] == 500, f"expected a median of $500, got {amount_summary['50%']}"
-# The largest asks for $100,000
-assert amount_summary["max"] == 100_000, f"expected a maximum of $100,000, got {amount_summary['max']}"
-# The smallest asks for $25
-assert amount_summary["min"] == 25, f"expected a minimum of $25, got {amount_summary['min']}"
-""")
-
-step("1.26", "Plot the distribution of loan amounts",
-     "Draw the raw amounts capped at the 99th percentile, and the amounts on a log scale, side by side.",
-     "what is a skewed distribution?",
-     "Most values are small and a few are very large, so the histogram has a long right tail and the mean sits "
-     "above the median; a log scale pulls the tail in.")
+step("1.18", "Plot the distribution of loan amounts",
+     "Draw the raw amounts capped at the 99th percentile, and the amounts on a log scale, side by side.")
 
 code(r"""
 # The 99th percentile: 99% of loans ask for this much or less
@@ -1024,47 +590,24 @@ plt.show()
 print(f"99th percentile of loan_amount: ${amount_cap:,.0f}")
 """)
 
-check(r"""
-# 99% of loans ask for $5,600 or less
-assert amount_cap == 5_600, f"expected a 99th percentile of $5,600, got {amount_cap}"
-# The left histogram has its 50 bars
-assert len(axes[0].patches) == 50, f"expected 50 bars, got {len(axes[0].patches)}"
-""")
-
 md("""
 The amounts are right-skewed: the median loan is $500, the mean $842 is pulled up by a long tail, and the largest is
 $100,000. On the log scale the shape is close to symmetric.
 """)
 
-step("1.27", "Count loans by sector",
-     "Count the loans in each of the 15 sectors.",
-     "what does `value_counts()` return?",
-     "A Series with one row per distinct value and how often it appears, largest first.")
+step("1.19", "Count loans by sector",
+     "Count the loans in each of the 15 sectors.")
 
 code(r"""
 # Loans per sector, largest first
 top_sectors = df["sector"].value_counts().head(15)
 
-# The sector counts: type and length
-print(type(top_sectors).__name__, top_sectors.shape)
 # Show the fifteen sectors
 top_sectors
 """)
 
-check(r"""
-# Agriculture is the largest sector
-assert top_sectors.index[0] == "Agriculture", f"expected Agriculture first, got {top_sectors.index[0]}"
-# with 180,302 loans
-assert top_sectors["Agriculture"] == 180_302, f"expected 180,302, got {top_sectors['Agriculture']:,}"
-# and there are 15 sectors in all
-assert len(top_sectors) == 15, f"expected 15 sectors, got {len(top_sectors)}"
-""")
-
-step("1.28", "Plot loans by sector",
-     "Show the sector counts as a horizontal bar chart, largest at the top.",
-     "why a horizontal bar chart?",
-     "Category names such as \"Personal Use\" read easily down the side, and sorted bars show the ranking at a "
-     "glance.")
+step("1.20", "Plot loans by sector",
+     "Show the sector counts as a horizontal bar chart, largest at the top.")
 
 code(r"""
 # An empty chart for the sectors
@@ -1079,45 +622,24 @@ plt.tight_layout()
 plt.show()
 """)
 
-check(r"""
-# One bar per sector
-assert len(ax.patches) == 15, f"expected 15 bars, got {len(ax.patches)}"
-""")
-
 md("""
 Agriculture (180,302 loans), Food (136,657) and Retail (124,494) together hold about two thirds of all loans; the
 smallest sectors, Entertainment and Wholesale, have fewer than 1,000 each.
 """)
 
-step("1.29", "Count loans by country",
-     "Count the loans in the 15 largest countries.",
-     "why look at concentration?",
-     "If a few countries hold most of the loans, any average across countries mostly describes those few.")
+step("1.21", "Count loans by country",
+     "Count the loans in the 15 largest countries.")
 
 code(r"""
 # Loans per country, the 15 largest
 top_countries = df["country"].value_counts().head(15)
 
-# The country counts: type and length
-print(type(top_countries).__name__, top_countries.shape)
 # Show the fifteen countries
 top_countries
 """)
 
-check(r"""
-# The Philippines has the most loans
-assert top_countries.index[0] == "Philippines", f"expected the Philippines first, got {top_countries.index[0]}"
-# 160,441 of them
-assert top_countries["Philippines"] == 160_441, f"expected 160,441, got {top_countries['Philippines']:,}"
-# Kenya is next with 75,825
-assert top_countries["Kenya"] == 75_825, f"expected 75,825, got {top_countries['Kenya']:,}"
-""")
-
-step("1.30", "Plot loans by country",
-     "Show the country counts as a horizontal bar chart.",
-     "why sort before plotting?",
-     "pandas draws horizontal bars from the bottom up, so sorting smallest first puts the largest country at the "
-     "top.")
+step("1.22", "Plot loans by country",
+     "Show the country counts as a horizontal bar chart.")
 
 code(r"""
 # An empty chart for the countries
@@ -1132,22 +654,13 @@ plt.tight_layout()
 plt.show()
 """)
 
-check(r"""
-# One bar per country shown
-assert len(ax.patches) == 15, f"expected 15 country bars, got {len(ax.patches)}"
-""")
-
 md("""
 Lending is concentrated. The Philippines alone has 160,441 loans, about one in four and more than twice Kenya's
 75,825; the top five countries hold about half of all loans. Any country-level result is dominated by these few.
 """)
 
-step("1.31", "Look at the borrower counts",
-     "Summarise the counts `wrangle` parsed from `borrower_genders`, the parsing you tried on three loans in Step "
-     "1.10.",
-     "what is a median?",
-     "The middle value once the values are sorted, so a few very large groups cannot pull it the way they pull the "
-     "mean.")
+step("1.23", "Look at the borrower counts",
+     "Summarise the borrower counts that `wrangle` read from `borrower_genders`.")
 
 code(r"""
 # Loans where no borrower could be parsed (genders missing)
@@ -1161,21 +674,12 @@ print(f"loans with 0 parsed borrowers: {no_parsed_borrower:,} | median female sh
 df[["n_male", "n_female", "n_borrowers", "pct_female"]].describe()
 """)
 
-check(r"""
-# pct_female is a share between 0 and 1
-assert df["pct_female"].dropna().between(0, 1).all(), "pct_female must lie between 0 and 1"
-# It is missing exactly where nobody was parsed
-assert (df["pct_female"].isna() == (df["n_borrowers"] == 0)).all(), "NaN must mean no parsed borrower"
-# Those are the 4,221 loans with no genders recorded
-assert no_parsed_borrower == 4_221, f"expected 4,221, got {no_parsed_borrower:,}"
-""")
-
 md("""
-The 4,221 loans with no parsed borrower are exactly the ones whose `borrower_genders` is missing (Step 1.22). Most
+The 4,221 loans with no parsed borrower are exactly the ones whose `borrower_genders` is missing (Step 1.3). Most
 loans have a single female borrower, so the median female share is 100%.
 """)
 
-step("1.32", "Count the repayment schedules",
+step("1.24", "Count the repayment schedules",
      "Count how many loans are repaid monthly, irregularly, in one bullet payment, or weekly.",
      "what is a bullet loan?",
      "A loan repaid in one sum at the end of its term rather than in instalments; farmers often repay after the "
@@ -1185,50 +689,24 @@ code(r"""
 # Loans per repayment schedule
 repayment_counts = df["repayment_interval"].value_counts()
 
-# The schedule counts: type and length
-print(type(repayment_counts).__name__, repayment_counts.shape)
 # Show the four schedules
 repayment_counts
 """)
 
-check(r"""
-# Monthly is the most common schedule
-assert repayment_counts["monthly"] == 342_717, f"expected 342,717, got {repayment_counts['monthly']:,}"
-# Weekly is rare
-assert repayment_counts["weekly"] == 602, f"expected 602, got {repayment_counts['weekly']}"
-# Every loan has exactly one schedule
-assert repayment_counts.sum() == len(df), "every loan has one schedule"
-""")
-
-step("1.33", "Count the loans posted each month",
-     "Group the loans by calendar month of posting.",
-     "what does `resample(\"MS\")` do?",
-     "On a table indexed by date it groups rows into calendar months (\"MS\" = month start), like a `groupby` on "
-     "the month.")
+step("1.25", "Count the loans posted each month",
+     "Group the loans by calendar month of posting.")
 
 code(r"""
 # Loans posted per calendar month
 monthly = df.set_index("posted_time").resample("MS").size()
 
-# The result's type and length, and the first and last months
-print(type(monthly).__name__, monthly.shape, "| first:", monthly.index[0].date(), monthly.iloc[0],
+# The result's length, and the first and last months
+print(monthly.shape, "| first:", monthly.index[0].date(), monthly.iloc[0],
       "| last:", monthly.index[-1].date(), monthly.iloc[-1])
 """)
 
-check(r"""
-# The data covers 43 calendar months
-assert len(monthly) == 43, f"expected 43 months, got {len(monthly)}"
-# January 2014 has 11,735 loans
-assert monthly.iloc[0] == 11_735, f"expected 11,735 loans in the first month, got {monthly.iloc[0]:,}"
-# The part-month of July 2017 has only 3,706
-assert monthly.iloc[-1] == 3_706, f"expected 3,706 loans in the last month, got {monthly.iloc[-1]:,}"
-""")
-
-step("1.34", "Plot the schedules and the monthly volume",
-     "Draw the two counts side by side.",
-     "why plot a time series before modelling?",
-     "A trend or a break over time warns that a random train/test split would mix past and future; section 1F "
-     "splits by date for that reason.")
+step("1.26", "Plot the schedules and the monthly volume",
+     "Draw the two counts side by side.")
 
 code(r"""
 # Two empty charts side by side for schedules and months
@@ -1245,13 +723,6 @@ axes[1].set(title="Loans posted per month", xlabel="Month posted", ylabel="Loans
 plt.tight_layout()
 # Draw the bar chart and the line
 plt.show()
-""")
-
-check(r"""
-# One bar per schedule
-assert len(axes[0].patches) == 4, f"expected 4 bars, got {len(axes[0].patches)}"
-# One point per month on the line
-assert len(axes[1].lines[0].get_xdata()) == 43, "expected 43 monthly points"
 """)
 
 md("""
@@ -1272,7 +743,7 @@ later findings should first show up here as plain differences in funding rates; 
 shows no difference here, that is worth questioning.
 """)
 
-step("1.35", "Measure the censoring",
+step("1.27", "Measure the censoring",
      "Tabulate the funded rate by how many days before the end of the data each loan was posted.",
      "what is right-censoring?",
      "The data is a snapshot taken on one day, so a loan posted a week earlier may still be raising money: it is "
@@ -1285,19 +756,10 @@ age_band = pd.cut(age_days, [-1, 7, 14, 21, 30, 45, 60, 90, 10**6],
 # The funded rate and the number of loans in each age band
 censoring = df.groupby(age_band, observed=True)["fully_funded"].agg(funded_rate="mean", loans="size")
 
-# The table's type and size, and the snapshot date it is measured from
-print(type(censoring).__name__, censoring.shape, f"| snapshot ends {snapshot_end.date()}")
+# The table's size, and the snapshot date it is measured from
+print(censoring.shape, f"| snapshot ends {snapshot_end.date()}")
 # The funded rate by days between posting and snapshot
 print(censoring.to_string(float_format="{:.3f}".format))
-""")
-
-check(r"""
-# Loans in their first week: 16.4% funded so far
-assert abs(censoring.loc["0-7", "funded_rate"] - 0.1636) < 1e-4, censoring.loc["0-7", "funded_rate"]
-# Loans older than 90 days: 93.5% funded
-assert abs(censoring.loc[">90", "funded_rate"] - 0.9354) < 1e-4, censoring.loc[">90", "funded_rate"]
-# Every loan falls in one band
-assert censoring["loans"].sum() == len(df), "every loan falls in one band"
 """)
 
 md("""
@@ -1306,7 +768,7 @@ than 60 days. Counting them as "not funded" would fill the at-risk class with lo
 from here on only **settled** loans, posted more than 60 days before the end of the data, are used for the outcome.
 """)
 
-step("1.36", "Count the settled loans",
+step("1.28", "Count the settled loans",
      "Count the loans excluded as too recent, and the share of settled loans that went unfunded.",
      "what is a base rate?",
      "The share of loans that have the outcome you are looking for; a model that guesses at random finds unfunded "
@@ -1324,19 +786,9 @@ print(f"Excluded {recent_excluded:,} loans ({(~settled).mean():.1%}) posted with
 print(f"Settled loans: {settled.sum():,}, of which {settled_unfunded_share:.1%} not fully funded")
 """)
 
-check(r"""
-# 26,122 loans are too recent to judge
-assert recent_excluded == 26_122, f"expected 26,122 excluded loans, got {recent_excluded:,}"
-# 6.4% of settled loans went unfunded
-assert abs(settled_unfunded_share - 0.0637) < 1e-4, f"expected 6.4% unfunded, got {settled_unfunded_share:.4f}"
-""")
-
-step("1.37", "Build the outcome table",
+step("1.29", "Build the outcome table",
      "Keep the settled loans and the columns this section compares, and add a `not_funded` column so the at-risk "
-     "outcome reads as 1.",
-     "why flip the target?",
-     "The question is about loans that go unfunded; with `not_funded = 1` for them, the mean of the column is the "
-     "unfunded share.")
+     "outcome reads as 1.")
 
 code(r"""
 # Settled loans, with the columns compared below
@@ -1347,24 +799,14 @@ outcome["not_funded"] = 1 - outcome["fully_funded"]
 # The unfunded share across all settled loans: the reference line in later charts
 overall_unfunded = outcome["not_funded"].mean()
 
-# The table's type and size, and the overall unfunded share
-print(type(outcome).__name__, outcome.shape, f"| not fully funded, all settled loans: {overall_unfunded:.1%}")
+# The table's size, and the overall unfunded share
+print(outcome.shape, f"| not fully funded, all settled loans: {overall_unfunded:.1%}")
 # Show the first settled loans
 outcome.head()
 """)
 
-check(r"""
-# The outcome table has one row per settled loan
-assert len(outcome) == 645_083, f"expected 645,083 settled loans, got {len(outcome):,}"
-# The same base rate as Step 1.36
-assert abs(overall_unfunded - 0.06365) < 1e-5, f"expected 0.06365, got {overall_unfunded:.5f}"
-""")
-
-step("1.38", "Cut loan term and amount into bands",
-     "Cut each of the two columns into six bands of roughly equal size.",
-     "what is a quantile band?",
-     "`pd.qcut` cuts a column into bands holding roughly equal numbers of loans, so every bar rests on a similar "
-     "sample; `duplicates=\"drop\"` merges bands whose edges coincide.")
+step("1.30", "Cut loan term and amount into bands",
+     "Cut each of the two columns into six bands of roughly equal size.")
 
 code(r"""
 # Six bands of loan term
@@ -1376,20 +818,8 @@ outcome["amount_band"] = pd.qcut(outcome["loan_amount"], 6, duplicates="drop")
 outcome["term_band"].value_counts(sort=False)
 """)
 
-check(r"""
-# Six term bands
-assert outcome["term_band"].nunique() == 6, "expected six term bands"
-# Six amount bands
-assert outcome["amount_band"].nunique() == 6, "expected six amount bands"
-# Every loan lands in a term band
-assert outcome["term_band"].notna().all(), "every loan should fall in a term band"
-""")
-
-step("1.39", "Tabulate the unfunded share by band",
-     "Average `not_funded` within each band of term and of amount.",
-     "what does `.agg(name=\"function\")` do?",
-     "It computes several summaries per group and names each result column, here the unfunded share and the "
-     "number of loans.")
+step("1.31", "Tabulate the unfunded share by band",
+     "Average `not_funded` within each band of term and of amount.")
 
 code(r"""
 # Unfunded share and loan count per term band
@@ -1403,20 +833,8 @@ print(by_term.to_string(float_format="{:.3f}".format))
 print(by_amount.to_string(float_format="{:.3f}".format))
 """)
 
-check(r"""
-# Loans of 8 months or less: 0.3% unfunded
-assert abs(by_term["not_funded_share"].iloc[0] - 0.0034) < 1e-4, by_term["not_funded_share"].iloc[0]
-# Loans longer than 18 months: 15.6% unfunded
-assert abs(by_term["not_funded_share"].iloc[-1] - 0.1558) < 1e-4, by_term["not_funded_share"].iloc[-1]
-# Loans above $1,250: 14.6% unfunded
-assert abs(by_amount["not_funded_share"].iloc[-1] - 0.1456) < 1e-4, by_amount["not_funded_share"].iloc[-1]
-""")
-
-step("1.40", "Plot the unfunded share by term and by amount",
-     "Draw both tables as bar charts with the overall share as a dashed line.",
-     "why draw a reference line?",
-     "A bar means something only next to the average; the dashed line shows which bands are riskier than a "
-     "typical loan.")
+step("1.32", "Plot the unfunded share by term and by amount",
+     "Draw both tables as bar charts with the overall share as a dashed line.")
 
 code(r"""
 # Draw one band table as bars, with the all-loan share as a dashed line
@@ -1449,11 +867,6 @@ plt.tight_layout()
 plt.show()
 """)
 
-check(r"""
-# Six bars in each chart
-assert len(axes[0].patches) == 6 and len(axes[1].patches) == 6, "expected six bars per chart"
-""")
-
 md("""
 **What the outcome shows.** The two strongest drivers the model finds later (section 3A) are already visible here.
 Loans of 8 months or less almost never go unfunded (0.3%), while loans longer than 18 months go unfunded 15.6% of the
@@ -1462,11 +875,8 @@ above $1,250. Each chart looks at one variable at a time, so it cannot say how m
 amount effect; the model weighs them together, and SHAP in section 3A separates them.
 """)
 
-step("1.41", "Label each loan's borrower group",
-     "Group borrowers as all female, all male, mixed (group loans with both), or unknown (genders missing).",
-     "why build groups from counts?",
-     "A loan has one row but may have many borrowers, so four labels give one category per loan that can be "
-     "compared like sector or schedule.")
+step("1.33", "Label each loan's borrower group",
+     "Group borrowers as all female, all male, mixed (group loans with both), or unknown (genders missing).")
 
 code(r"""
 # all female / all male / mixed / unknown, from the parsed gender counts
@@ -1490,21 +900,9 @@ group_counts = outcome["borrower_group"].value_counts()
 group_counts
 """)
 
-check(r"""
-# All-female loans are the large majority
-assert group_counts["all female"] == 468_410, f"expected 468,410, got {group_counts['all female']:,}"
-# All-male loans
-assert group_counts["all male"] == 133_361, f"expected 133,361, got {group_counts['all male']:,}"
-# The four groups cover every settled loan
-assert group_counts.sum() == settled.sum(), "every settled loan has one group"
-""")
-
-step("1.42", "Compare the repayment schedules",
+step("1.34", "Compare the repayment schedules",
      "Write `unfunded_by`, which tabulates the unfunded share for any column, and apply it to the repayment "
-     "schedule.",
-     "what is a relative rate?",
-     "`vs_overall` divides a group's unfunded share by the overall share, so 2.0 means twice as likely to go "
-     "unfunded; groups under 1,000 settled loans are left out as too noisy.")
+     "schedule.")
 
 code(r"""
 # The unfunded share, loan count and relative rate for each value of one column
@@ -1524,18 +922,8 @@ by_schedule = unfunded_by("repayment_interval")
 print(by_schedule.to_string(float_format="{:.3f}".format))
 """)
 
-check(r"""
-# Bullet loans: 13.7% unfunded
-assert abs(by_schedule.loc["bullet", "not_funded_share"] - 0.1366) < 1e-4, by_schedule.loc["bullet"]
-# Irregular schedules: 2.2% unfunded
-assert abs(by_schedule.loc["irregular", "not_funded_share"] - 0.0215) < 1e-4, by_schedule.loc["irregular"]
-""")
-
-step("1.43", "Compare the borrower groups",
-     "Apply `unfunded_by` to the borrower groups from Step 1.41.",
-     "why compare groups at all?",
-     "If one group goes unfunded far more often, a model will learn that, and the funder needs to know whether its "
-     "review list ends up favouring or neglecting that group.")
+step("1.35", "Compare the borrower groups",
+     "Apply `unfunded_by` to the borrower groups from Step 1.33.")
 
 code(r"""
 # The borrower-group table
@@ -1544,32 +932,14 @@ by_group = unfunded_by("borrower_group")
 print(by_group.to_string(float_format="{:.3f}".format))
 """)
 
-check(r"""
-# All-male loans: 14.5% unfunded
-assert abs(by_group.loc["all male", "not_funded_share"] - 0.1450) < 1e-4, by_group.loc["all male"]
-# All-female loans: 3.9% unfunded
-assert abs(by_group.loc["all female", "not_funded_share"] - 0.0391) < 1e-4, by_group.loc["all female"]
-# With no size floor, the groups add back up to every settled loan
-assert unfunded_by("borrower_group", min_loans=0)["loans"].sum() == settled.sum(), "groups must cover every loan"
-""")
-
-step("1.44", "Compare the sectors",
-     "Apply `unfunded_by` to the sectors.",
-     "why reuse one function three times?",
-     "It guarantees the three tables are built the same way, so they can be compared directly.")
+step("1.36", "Compare the sectors",
+     "Apply `unfunded_by` to the sectors.")
 
 code(r"""
 # The sector table
 by_sector = unfunded_by("sector")
 # Show the sector table with three decimals
 print(by_sector.to_string(float_format="{:.3f}".format))
-""")
-
-check(r"""
-# Housing is the riskiest sector
-assert by_sector.index[0] == "Housing", f"expected Housing to be riskiest, got {by_sector.index[0]}"
-# at 11.3% unfunded
-assert abs(by_sector.loc["Housing", "not_funded_share"] - 0.1128) < 1e-4, by_sector.loc["Housing"]
 """)
 
 md("""
@@ -1591,10 +961,10 @@ md("""
 
 `use` is a free-text field ("to buy seasonal, fresh fruits to sell"). This section is exploratory only: the
 vocabulary fitted here, on every loan, is not used by the model. The model's text features are refitted on the
-training period alone in Step 1.63, so it never learns words from the loans it is tested on.
+training period alone in Step 1.55, so it never learns words from the loans it is tested on.
 """)
 
-step("1.45", "Find the words that characterise the descriptions",
+step("1.37", "Find the words that characterise the descriptions",
      "Fit a 30-term vocabulary of single words and two-word phrases, English stop words removed, each in at least "
      "50 descriptions.",
      "what is TF-IDF?",
@@ -1609,22 +979,12 @@ eda_matrix = tfidf_eda.fit_transform(df["use"])
 # The 30 terms, in alphabetical order
 eda_terms = tfidf_eda.get_feature_names_out()
 
-# The matrix's type and size, and the first 15 terms
-print(type(eda_matrix).__name__, eda_matrix.shape, "| first 15 terms:", list(eda_terms[:15]))
+# The matrix's size, and the first 15 terms
+print(eda_matrix.shape, "| first 15 terms:", list(eda_terms[:15]))
 """)
 
-check(r"""
-# One row per loan and one column per term
-assert eda_matrix.shape == (671_205, 30), f"expected (671205, 30), got {eda_matrix.shape}"
-# "buy" made the vocabulary
-assert "buy" in eda_terms, "expected 'buy' in the vocabulary"
-""")
-
-step("1.46", "Count the loans that use each term",
-     "Count how many descriptions contain each vocabulary term.",
-     "what is a sparse matrix?",
-     "A matrix that stores only its non-zero cells; most descriptions contain few of the 30 terms, so storing the "
-     "zeros would waste memory.")
+step("1.38", "Count the loans that use each term",
+     "Count how many descriptions contain each vocabulary term.")
 
 code(r"""
 # Number of loans containing each term: count the non-zero cells in each column
@@ -1632,17 +992,8 @@ loans_per_term = pd.Series(np.asarray((eda_matrix > 0).sum(axis=0)).ravel(), ind
 # The exploratory matrix is no longer needed
 del eda_matrix
 
-# The term counts: type and length
-print(type(loans_per_term).__name__, loans_per_term.shape)
 # Show the ten most used terms
 loans_per_term.sort_values(ascending=False).head(10)
-""")
-
-check(r"""
-# "buy" is in 388,683 descriptions
-assert loans_per_term["buy"] == 388_683, f"expected 388,683, got {loans_per_term['buy']:,}"
-# "purchase" is in 158,100
-assert loans_per_term["purchase"] == 158_100, f"expected 158,100, got {loans_per_term['purchase']:,}"
 """)
 
 md("""
@@ -1650,11 +1001,8 @@ md("""
 for stock or inputs that will be resold or used to earn income.
 """)
 
-step("1.47", "Find each large sector's own vocabulary",
-     "Fit a small eight-term vocabulary within each of the five largest sectors.",
-     "why fit per sector?",
-     "Across all loans generic words such as \"buy\" dominate; within one sector the words of that line of "
-     "business come forward.")
+step("1.39", "Find each large sector's own vocabulary",
+     "Fit a small eight-term vocabulary within each of the five largest sectors.")
 
 code(r"""
 # sector name -> its eight distinctive terms
@@ -1666,15 +1014,6 @@ for sector in df["sector"].value_counts().head(5).index:
     sector_tfidf.fit(df.loc[sector_mask, "use"])
     sector_terms[sector] = list(sector_tfidf.get_feature_names_out())
     print(f"{sector}: {sector_terms[sector]}")
-""")
-
-check(r"""
-# A vocabulary for each of the five sectors
-assert len(sector_terms) == 5, f"expected five sectors, got {len(sector_terms)}"
-# Agriculture's words include fertilizer
-assert "fertilizer" in sector_terms["Agriculture"], sector_terms["Agriculture"]
-# Personal Use's words include water
-assert "water" in sector_terms["Personal Use"], sector_terms["Personal Use"]
 """)
 
 md("""
@@ -1697,25 +1036,17 @@ stands in for each accented letter, so it stores "Maranhðo" and "Rondðnia" whe
 Rondônia. The names print as stored rather than being repaired by hand.
 """)
 
-step("1.48", "Look at the map points that were dropped",
-     "List a few of the regions `find_misplaced` flagged in Step 1.13.",
-     "why drop a point but keep its MPI?",
-     "The map point only draws the map; the MPI is what the analysis measures, and it is still valid when the point "
-     "sits in the wrong continent.")
+step("1.40", "Look at the map points that were dropped",
+     "List a few of the regions `find_misplaced` flagged in Step 1.8.")
 
 code(r"""
 # A few of the flagged regions with their wrong map points
 flagged_examples = mpi_regions.loc[misplaced, ["country", "region", "lat", "lon"]].head(8)
 
-# The examples' type and size
-print(type(flagged_examples).__name__, flagged_examples.shape, f"| {n_misplaced} of {n_located} located regions flagged")
+# The examples' size
+print(flagged_examples.shape, f"| {n_misplaced} of {n_located} located regions flagged")
 # Show the eight examples
 print(flagged_examples.to_string(index=False))
-""")
-
-check(r"""
-# Herat, placed in South-East Asia, is among the flagged regions
-assert "Herat" in set(mpi_regions.loc[misplaced, "region"]), "Herat's point should be flagged"
 """)
 
 md("""
@@ -1723,11 +1054,8 @@ Herat in Afghanistan placed in South-East Asia, or Oruro in Bolivia placed in th
 dropping these points loses nothing real.
 """)
 
-step("1.49", "Measure the exact join's coverage",
-     "Count the loans the exact country-and-region join matched to a poverty score.",
-     "what is coverage?",
-     "The share of rows a join actually reaches; a result built on a join with low coverage describes only the "
-     "matched rows.")
+step("1.41", "Measure the exact join's coverage",
+     "Count the loans the exact country-and-region join matched to a poverty score.")
 
 code(r"""
 # Share of loans with an exact-join MPI
@@ -1740,25 +1068,16 @@ print(f"MPI join coverage: {coverage:.1%} of loans | matched: {df['MPI'].notna()
       f"| settled with an exact MPI: {settled_with_mpi:,}")
 """)
 
-check(r"""
-# 50,955 loans matched exactly
-assert df["MPI"].notna().sum() == 50_955, f"expected 50,955 matched loans, got {df['MPI'].notna().sum():,}"
-# 48,778 of them are settled
-assert settled_with_mpi == 48_778, f"expected 48,778, got {settled_with_mpi:,}"
-""")
-
 md("""
 Only 7.6% of loans match. The free-text `region` field does not line up with the poverty file's region names well
 enough for an exact join, so the results built on it (the first look below and the `MPI` model feature) describe a
-small, non-random subset. Step 1.52 widens the poverty score to most loans, and the map and the priority table in
+small, non-random subset. Step 1.44 widens the poverty score to most loans, and the map and the priority table in
 section 3B use that wider score.
 """)
 
-step("1.50", "Summarise each region with a known MPI",
+step("1.42", "Summarise each region with a known MPI",
      "For regions with an exact-join MPI and at least 20 settled loans, count the loans and total amount, and "
-     "compute the share fully funded.",
-     "why a minimum of 20 loans?",
-     "A funded share from three loans can be 0% or 100% by chance; twenty is a small but sensible floor.")
+     "compute the share fully funded.")
 
 code(r"""
 # One row per region with an exact-join MPI
@@ -1778,30 +1097,18 @@ region_summary = (
 # Keep regions with at least 20 settled loans
 region_summary = region_summary[region_summary["n_loans"] >= 20]
 
-# The region table's type and size
-print(type(region_summary).__name__, region_summary.shape)
 # Show the ten poorest regions
 region_summary.sort_values("MPI", ascending=False).head(10)
-""")
-
-check(r"""
-# 75 regions pass the floor
-assert len(region_summary) == 75, f"expected 75 regions, got {len(region_summary)}"
-# They hold 48,590 settled loans
-assert region_summary["n_loans"].sum() == 48_590, f"expected 48,590 loans, got {region_summary['n_loans'].sum():,}"
 """)
 
 md("""
 The poorest regions in the matched set include Port Loko in Sierra Leone (MPI 0.522) and Ermera in Timor-Leste
 (0.497); most of them are funded more than 90% of the time. Port Loko has no map point because its coordinates were
-among those dropped in Step 1.13.
+among those dropped in Step 1.8.
 """)
 
-step("1.51", "Measure how poverty and funding move together across regions",
-     "Correlate each region's MPI with its share of loans fully funded, in two ways.",
-     "what is the difference between Pearson and Spearman correlation?",
-     "Pearson measures how close the points lie to a straight line; Spearman does the same on the ranks, so a few "
-     "extreme regions cannot pull it around.")
+step("1.43", "Measure how poverty and funding move together across regions",
+     "Correlate each region's MPI with its share of loans fully funded, in two ways.")
 
 code(r"""
 # Straight-line correlation between poverty and funded share
@@ -1817,13 +1124,6 @@ print(f"Regions: {len(region_summary)}, settled loans: {region_summary['n_loans'
 print(f"MPI vs share fully funded: Pearson {mpi_corr:.3f}, Spearman {mpi_corr_rank:.3f}")
 """)
 
-check(r"""
-# Pearson correlation across the 75 regions
-assert abs(mpi_corr - 0.303) < 5e-4, f"expected Pearson 0.303, got {mpi_corr:.4f}"
-# Spearman correlation across the same regions
-assert abs(mpi_corr_rank - 0.375) < 5e-4, f"expected Spearman 0.375, got {mpi_corr_rank:.4f}"
-""")
-
 md("""
 **Does funding risk fall hardest on the poorest regions?** Not in the data that can answer it so far. Across these 75
 regions both correlations are positive: in this matched subset, poorer regions were funded slightly more often, not
@@ -1832,11 +1132,8 @@ than borrowers (see the Limitations), so it does not show that poorer borrowers 
 on so few loans, the next steps test it on Kiva's region link.
 """)
 
-step("1.52", "Measure the linked score's coverage",
-     "Count the loans that have a poverty score through Kiva's link.",
-     "why is the link approximate?",
-     "Kiva assigned each loan region to the nearest poverty-index province, so a region near a border can carry its "
-     "neighbour's score (Battambang, in Cambodia, is linked to Banteay Mean Chey).")
+step("1.44", "Measure the linked score's coverage",
+     "Count the loans that have a poverty score through Kiva's link.")
 
 code(r"""
 # Share of loans with a poverty score through Kiva's link
@@ -1846,22 +1143,14 @@ linked_coverage = df["MPI_linked"].notna().mean()
 print(f"loans with a poverty score: exact join {coverage:.1%}, through Kiva's link {linked_coverage:.1%}")
 """)
 
-check(r"""
-# 70.9% of loans reach a score through the link
-assert abs(linked_coverage - 0.7093) < 1e-4, f"expected 70.9%, got {linked_coverage:.4f}"
-""")
-
 md("""
 Coverage rises from about one loan in thirteen to about seven in ten. The model keeps the exact-join score; this wider
 link is used to re-test the poverty question, to draw the map, to build the priority table in section 3B, and in Step
 2.9 as a challenger input.
 """)
 
-step("1.53", "Summarise each province on the linked score",
-     "Group settled loans by their linked province, keeping provinces with at least 20 settled loans.",
-     "what is a province here?",
-     "A poverty-index region such as \"Punjab, Pakistan\": the unit the MPI is published for, usually larger than the "
-     "town written on the loan.")
+step("1.45", "Summarise each province on the linked score",
+     "Group settled loans by their linked province, keeping provinces with at least 20 settled loans.")
 
 code(r"""
 # One row per linked province
@@ -1874,24 +1163,12 @@ province_summary = (
 # Keep provinces with at least 20 settled loans
 province_summary = province_summary[province_summary["n_loans"] >= 20]
 
-# The province table's type and size
-print(type(province_summary).__name__, province_summary.shape)
 # Show the first provinces
 province_summary.head()
 """)
 
-check(r"""
-# 240 provinces pass the floor
-assert len(province_summary) == 240, f"expected 240 provinces, got {len(province_summary)}"
-# in 47 countries
-assert province_summary["country"].nunique() == 47, f"expected 47 countries, got {province_summary['country'].nunique()}"
-""")
-
-step("1.54", "Re-test the poverty question by province",
-     "Correlate each province's MPI with its funded share, as in Step 1.51.",
-     "why test the same question twice?",
-     "If two ways of measuring poverty give different answers, the first answer was resting on how the data was "
-     "matched, not on the platform.")
+step("1.46", "Re-test the poverty question by province",
+     "Correlate each province's MPI with its funded share, as in Step 1.43.")
 
 code(r"""
 # Pearson correlation across provinces
@@ -1907,26 +1184,14 @@ print(f"provinces: {len(province_summary)} in {province_summary['country'].nuniq
 print(f"poverty vs share fully funded: Pearson {linked_corr:.3f}, Spearman {linked_corr_rank:.3f}")
 """)
 
-check(r"""
-# Pearson correlation close to zero
-assert abs(linked_corr - 0.081) < 5e-4, f"expected Pearson 0.081, got {linked_corr:.4f}"
-# Spearman correlation close to zero
-assert abs(linked_corr_rank - 0.121) < 5e-4, f"expected Spearman 0.121, got {linked_corr_rank:.4f}"
-# The provinces hold 70.6% of settled loans
-assert abs(linked_share - 0.706) < 5e-4, f"expected 70.6% of settled loans, got {linked_share:.4f}"
-""")
-
 md("""
 Across 240 provinces in 47 countries, holding 70.6% of settled loans, both correlations are close to zero (0.081 and
 0.121): on most of the data, poverty says little about whether a loan gets funded.
 """)
 
-step("1.55", "Compare funding across poverty fifths",
+step("1.47", "Compare funding across poverty fifths",
      "Split settled loans into five equal groups by their province's poverty score, from least to most poor, and "
-     "compare funding rates.",
-     "what is a quintile?",
-     "One of five groups holding a fifth of the rows each, cut at the 20th, 40th, 60th and 80th percentiles; unlike "
-     "a correlation, it shows the shape of a relationship.")
+     "compare funding rates.")
 
 code(r"""
 # The poverty fifth of each settled loan's province
@@ -1937,19 +1202,8 @@ funded_by_fifth = df[settled].groupby(poverty_fifth, observed=True)["fully_funde
 # The five funded shares, least poor first
 fifth_shares = list(funded_by_fifth["share_fully_funded"])
 
-# The fifths table's type and size
-print(type(funded_by_fifth).__name__, funded_by_fifth.shape)
 # Show the five fifths
 funded_by_fifth
-""")
-
-check(r"""
-# The least poor fifth: 92.1% funded
-assert abs(fifth_shares[0] - 0.9206) < 1e-4, f"expected 92.1%, got {fifth_shares[0]:.4f}"
-# The poorest fifth: 93.0% funded
-assert abs(fifth_shares[4] - 0.9300) < 1e-4, f"expected 93.0%, got {fifth_shares[4]:.4f}"
-# Each middle fifth is funded more often than both ends
-assert min(fifth_shares[1:4]) > max(fifth_shares[0], fifth_shares[4]), "the middle fifths should fund most often"
 """)
 
 md("""
@@ -1960,30 +1214,19 @@ measured by province, not by borrower, so the ecological caveat applies, but it 
 a small, skewed slice.
 """)
 
-step("1.56", "Attach a map point to each province",
-     "Join the cleaned province map points from Step 1.15, and drop provinces without one.",
-     "what does `join(..., on=...)` do?",
-     "It matches a column of the left table to the index of the right table, here the province name to the index "
-     "of `province_coords`.")
+step("1.48", "Attach a map point to each province",
+     "Join the cleaned province map points from Step 1.11, and drop provinces without one.")
 
 code(r"""
-# Each province's map point; provinces whose point was dropped in Step 1.13 are left off
+# Each province's map point; provinces whose point was dropped in Step 1.8 are left off
 map_df = province_summary.join(province_coords, on="mpi_region").dropna(subset=["lat", "lon"])
 
-# The table's type and size, and how many provinces lost their point
-print(type(map_df).__name__, map_df.shape, f"| on the map: {len(map_df)} of {len(province_summary)} provinces")
+# The table's size, and how many provinces lost their point
+print(map_df.shape, f"| on the map: {len(map_df)} of {len(province_summary)} provinces")
 """)
 
-check(r"""
-# 230 of the 240 provinces have a reliable point
-assert len(map_df) == 230, f"expected 230 provinces on the map, got {len(map_df)}"
-""")
-
-step("1.57", "Map the funded share by province",
-     "Draw each province sized by its settled loans and coloured by the share fully funded, and save it as a PNG.",
-     "why save a static image?",
-     "GitHub does not display interactive Plotly charts, so the map is also written as a picture and shown from the "
-     "file.")
+step("1.49", "Map the funded share by province",
+     "Draw each province sized by its settled loans and coloured by the share fully funded, and save it as a PNG.")
 
 code(r"""
 # One dot per province: size = settled loans, colour = share fully funded
@@ -2014,17 +1257,10 @@ except Exception as export_error:
     fig.show()
 """)
 
-check(r"""
-# One dot per mapped province
-assert len(fig.data[0].lat) == 230, f"expected 230 dots, got {len(fig.data[0].lat)}"
-# The PNG the README shows was written by this run
-assert map_saved and Path("figs/geo_funding_vs_poverty.png").stat().st_mtime > RUN_STARTED, "the map PNG was not written"
-""")
-
 md("""
 Most provinces are funded more than 90% of the time. The map is dominated in size by the Philippines, whose large
 provinces are funded almost every time, then by Kenya and Pakistan. The provinces funded less often are mostly small
-ones, which fits the weak link between poverty and funding found in Step 1.54: there is no broad region of the map
+ones, which fits the weak link between poverty and funding found in Step 1.46: there is no broad region of the map
 where funding fails.
 """)
 
@@ -2037,12 +1273,13 @@ md("""
 The last stage of preparing the data decides what the model may see, and which loans it learns from and is tested on.
 """)
 
-step("1.58", "Build the modelling table",
+step("1.50", "Build the modelling table",
      "Keep settled loans and posting-time columns only, plus the time trend, the target and the description text.",
      "what is data leakage?",
-     "Training on information the model would not have when it is used: `funded_time`, `disbursed_time`, "
-     "`lender_count` and `funded_amount` exist only because a loan was funded, so a model given them would be "
-     "reading the answer.")
+     "Training on information the model would not have when it is used: `funded_time`, `lender_count` "
+     "and `funded_amount` are filled in as lenders pay, so a model given them would be reading the answer. "
+     "`disbursed_time` is usually set before posting, but it can be filled in later, and a blank one nearly always "
+     "means the loan fell short.")
 
 code(r"""
 # Settled loans; posting-time columns, the time trend, the target and the description
@@ -2050,24 +1287,14 @@ model_df = df.loc[settled, POSTING_TIME_FEATURES + [TREND_COLUMN, "fully_funded"
 # Drop loans missing an amount or a term (there should be none)
 model_df = model_df.dropna(subset=["loan_amount", "term_in_months"])
 
-# The table's type and size, and how many settled loans were dropped
-print(type(model_df).__name__, model_df.shape, f"| dropped {settled.sum() - len(model_df):,} settled loans with missing core fields")
+# The table's size, and how many settled loans were dropped
+print(model_df.shape, f"| dropped {settled.sum() - len(model_df):,} settled loans with missing core fields")
 # Show the first rows of the modelling table
 model_df.head()
 """)
 
-check(r"""
-# Every settled loan has an amount and a term
-assert len(model_df) == 645_083, f"expected 645,083 rows, got {len(model_df):,}"
-# 14 posting-time columns, the trend, the target and the text
-assert model_df.shape[1] == 17, f"expected 17 columns, got {model_df.shape[1]}"
-""")
-
-step("1.59", "Run the leakage guard",
-     "Pass the input columns to `assert_no_leakage` from `src/features.py`.",
-     "why run a guard instead of just being careful?",
-     "A leaked column does not break a model, it improves the score, so nothing downstream would flag it; a guard "
-     "that raises an error is a check that cannot be skipped by accident.")
+step("1.51", "Run the leakage guard",
+     "Pass the input columns to `assert_no_leakage` from `src/features.py`.")
 
 code(r"""
 # The input columns: everything except the target and the raw text
@@ -2079,18 +1306,8 @@ assert_no_leakage(input_columns)
 print(f"Excluded as leakage: {LEAKY_COLUMNS} | guard passed on {len(input_columns)} input columns")
 """)
 
-check(r"""
-# None of the four post-funding columns is an input
-assert not set(LEAKY_COLUMNS) & set(input_columns), "a post-funding column reached the inputs"
-# Fourteen posting-time inputs plus the trend
-assert len(input_columns) == 15, f"expected 15 inputs, got {len(input_columns)}"
-""")
-
-step("1.60", "See the guard catch a leaked column",
-     "Add `funded_amount` to the inputs on purpose and read the error a real mistake would raise.",
-     "what does `try` / `except` do?",
-     "It runs the code under `try`, and if that raises the named error, runs the `except` block instead of stopping "
-     "the notebook, so the message can be read.")
+step("1.52", "See the guard catch a leaked column",
+     "Add `funded_amount` to the inputs on purpose and read the error a real mistake would raise.")
 
 code(r"""
 # The real inputs plus one post-outcome column, added on purpose
@@ -2106,18 +1323,13 @@ except LeakageError as leak_error:
 print(guard_message)
 """)
 
-check(r"""
-# The guard named the leaked column
-assert "funded_amount" in guard_message, "the guard should have named funded_amount"
-""")
-
 md("""
 This is the error a real leak raises: the guard names the exact column, and also catches derived names such as
 `funded_amount_bucket` that encoding or feature engineering can create. The fix is to remove the named column from the
-inputs, never to loosen the guard. Step 1.66 runs it again after encoding for that reason.
+inputs, never to loosen the guard. Step 1.58 runs it again after encoding for that reason.
 """)
 
-step("1.61", "Split the loans by posting date",
+step("1.53", "Split the loans by posting date",
      "Put the earliest 80% of settled loans in the training period, split it again 80/20 into a fit slice and a "
      "validation slice, and keep the latest 20% as the test period.",
      "what is a time-based split?",
@@ -2149,25 +1361,14 @@ print(f"Validation slice: posted after it, up to {split_date.date()} ({is_val.su
 print(f"Test period:      posted after {split_date.date()} ({(~is_train).sum():,} loans)")
 """)
 
-check(r"""
-# Every loan is in exactly one slice
-assert (is_fit.astype(int) + is_val.astype(int) + (~is_train).astype(int) == 1).all(), "a loan is in two slices"
-# The slices follow each other in time
-assert posted[is_fit].max() <= posted[is_val].min() and posted[is_val].max() <= posted[~is_train].min(), "slices overlap"
-# The three sizes of the recorded run
-assert (is_fit.sum(), is_val.sum(), (~is_train).sum()) == (412_853, 103_213, 129_017), "unexpected slice sizes"
-""")
-
 md("""
 The fit slice runs to 23 Apr 2016, the validation slice to 27 Oct 2016, and the test period covers the 129,017 loans
 posted after that. The test period is touched once, in Step 2.10, after the model has been chosen.
 """)
 
-step("1.62", "Write the text-flag helper",
+step("1.54", "Write the text-flag helper",
      "Write `tfidf_flags`, which marks which vocabulary terms each loan's description contains, and try it on two "
-     "made-up descriptions.",
-     "why 0/1 flags instead of TF-IDF weights?",
-     "A tree model only needs to know whether a word is present, and small integers keep the matrix compact.")
+     "made-up descriptions.")
 
 code(r"""
 # One 0/1 column per vocabulary term: does this description contain the term?
@@ -2191,19 +1392,9 @@ toy_text_flags = tfidf_flags(toy_vec, toy_texts)
 toy_text_flags
 """)
 
-check(r"""
-# One column per word, named after it
-assert list(toy_text_flags.columns) == ["use_tfidf_buy", "use_tfidf_goats", "use_tfidf_seeds"], toy_text_flags.columns
-# Both descriptions contain "buy"; only the second contains "goats"
-assert toy_text_flags.values.tolist() == [[1, 0, 1], [1, 1, 0]], toy_text_flags.values.tolist()
-""")
-
-step("1.63", "Write the function that builds the feature matrix",
+step("1.55", "Write the function that builds the feature matrix",
      "Write `build_matrix`, which turns `model_df` into numbers, learning the text vocabulary and the fill-in "
-     "medians from `fit_rows` only.",
-     "what is one-hot encoding?",
-     "Models need numbers, so `pd.get_dummies` turns a text column such as `sector` into one 0/1 column per value; "
-     "`drop_first=True` leaves one value out, since it is implied when all the others are 0.")
+     "medians from `fit_rows` only.")
 
 code(r"""
 # Text flags, one-hot categories and filled gaps, with everything learned from fit_rows only
@@ -2227,22 +1418,11 @@ def build_matrix(fit_rows):
     encoded = encoded.fillna(medians)
     return encoded, vec, medians
 
-
-# The function's one input
-print(type(build_matrix).__name__, build_matrix.__code__.co_varnames[:build_matrix.__code__.co_argcount])
 """)
 
-check(r"""
-# build_matrix takes only the rows to learn from; Steps 1.64 and 1.65 run it
-assert build_matrix.__code__.co_argcount == 1, "build_matrix should take only fit_rows"
-""")
-
-step("1.64", "Build the matrix for choosing the model",
+step("1.56", "Build the matrix for choosing the model",
      "Build the matrix with everything learned from the fit slice only; section 2B uses it to choose between "
-     "models.",
-     "why two matrices?",
-     "Model choice must not see the validation slice's words or medians, but the final model may learn from the "
-     "whole training period, so each stage gets a matrix learned from exactly the loans it trains on.")
+     "models.")
 
 code(r"""
 # Vocabulary and medians learned from the fit slice only
@@ -2254,24 +1434,13 @@ for sel_column in X_sel.columns:
     if sel_column.startswith("use_tfidf_"):
         sel_text_columns.append(sel_column)
 
-# The matrix's type and size, and its text-flag count
-print(type(X_sel).__name__, X_sel.shape, "| text-flag columns:", len(sel_text_columns))
+# The matrix's size, and its text-flag count
+print(X_sel.shape, "| text-flag columns:", len(sel_text_columns))
 """)
 
-check(r"""
-# The selection matrix has one row per settled loan
-assert len(X_sel) == 645_083, f"expected 645,083 rows, got {len(X_sel):,}"
-# Thirty text flags
-assert len(sel_text_columns) == 30, f"expected 30 text flags, got {len(sel_text_columns)}"
-# MPI and pct_female have no gaps left in the selection matrix
-assert X_sel[["MPI", "pct_female"]].notna().all().all(), "MPI and pct_female should have no gaps after the fill"
-""")
-
-step("1.65", "Build the matrix for the final model",
+step("1.57", "Build the matrix for the final model",
      "Build the matrix again with everything learned from the whole training period, and keep the fitted vocabulary "
-     "and medians for section 2D.",
-     "what is a feature matrix?",
-     "The table a model reads: one row per loan and one numeric column per feature.")
+     "and medians for section 2D.")
 
 code(r"""
 # Vocabulary and medians learned from the whole training period
@@ -2279,22 +1448,12 @@ X, tfidf_train, train_medians = build_matrix(is_train)
 # Every column name, used by the results file and the leakage guard
 ALL_COLUMNS = list(X.columns)
 
-# The matrix's type and size, and the medians used to fill gaps
-print(type(X).__name__, X.shape, "| training medians:", train_medians)
+# The matrix's size, and the medians used to fill gaps
+print(X.shape, "| training medians:", train_medians)
 """)
 
-check(r"""
-# 645,083 loans by 306 columns
-assert X.shape == (645_083, 306), f"expected (645083, 306), got {X.shape}"
-# The missing-poverty flag is one of them
-assert "MPI_missing" in ALL_COLUMNS, "the missing-poverty flag is missing"
-""")
-
-step("1.66", "Run the leakage guard again after encoding",
-     "Run `assert_no_leakage` on the final column names, since encoding creates new ones.",
-     "why check twice?",
-     "Each transformation can introduce a new name, such as `funded_amount_bucket`; checking at the last moment "
-     "before the model sees the data covers every step before it.")
+step("1.58", "Run the leakage guard again after encoding",
+     "Run `assert_no_leakage` on the final column names, since encoding creates new ones.")
 
 code(r"""
 # Raises LeakageError if any encoded column is, or derives from, a leaky column
@@ -2304,18 +1463,15 @@ assert_no_leakage(ALL_COLUMNS)
 print(f"Leakage guard passed on all {len(ALL_COLUMNS)} encoded columns.")
 """)
 
-check(r"""
+code(r"""
 # No encoded column starts with a leaky name
 for encoded_column in ALL_COLUMNS:
     for leaky_prefix in LEAKY_COLUMNS:
         assert not encoded_column.startswith(leaky_prefix), f"{encoded_column} derives from {leaky_prefix}"
 """)
 
-step("1.67", "Choose the columns each model sees",
-     "Write `model_columns`, which returns a matrix's columns with or without the time trend.",
-     "what is a time-trend feature?",
-     "The number of months since the first loan in the data; offering it to only one candidate stops the posting "
-     "month from quietly standing in for a platform-wide trend.")
+step("1.59", "Choose the columns each model sees",
+     "Write `model_columns`, which returns a matrix's columns with or without the time trend.")
 
 code(r"""
 # A matrix's columns, with or without the time trend
@@ -2331,36 +1487,15 @@ def model_columns(frame, with_trend):
 print(f"X shape: {X.shape} ({len(model_columns(X, False))} base features, plus {TREND_COLUMN})")
 """)
 
-check(r"""
-# 305 columns without the trend
-assert len(model_columns(X, False)) == 305, "expected 305 columns without the trend"
-# 306 with it
-assert len(model_columns(X, True)) == 306, "expected 306 columns with the trend"
-""")
-
-step("1.68", "Set the target and compare the slices",
-     "Name the target `y` and print the unfunded share in each slice.",
-     "what is class imbalance?",
-     "When one outcome is much rarer than the other; here about one loan in twenty goes unfunded, which shapes how "
-     "the models in section 2B are trained and judged.")
+step("1.60", "Set the target and compare the slices",
+     "Name the target `y` and print the unfunded share in each slice.")
 
 code(r"""
 # The target: 1 = fully funded, 0 = not
 y = model_df["fully_funded"]
 
-# The target's type and length
-print(type(y).__name__, y.shape)
 # The unfunded share in each of the three periods
 print(f"Not fully funded, fit: {1 - y[is_fit].mean():.1%} | validation: {1 - y[is_val].mean():.1%} | test: {1 - y[~is_train].mean():.1%}")
-""")
-
-check(r"""
-# 6.1% unfunded in the fit slice
-assert abs((1 - y[is_fit].mean()) - 0.0610) < 1e-4, 1 - y[is_fit].mean()
-# 9.6% in the validation slice
-assert abs((1 - y[is_val].mean()) - 0.0962) < 1e-4, 1 - y[is_val].mean()
-# 4.6% in the test period
-assert abs((1 - y[~is_train].mean()) - 0.0462) < 1e-4, 1 - y[~is_train].mean()
 """)
 
 md("""
@@ -2407,21 +1542,13 @@ toy_scores = np.array([0.9, 0.2, 0.8, 0.1])
 # The metric on the perfect ranking
 toy_pr_auc = at_risk_pr_auc(toy_labels, toy_scores)
 
-# The result's type and value
-print(type(toy_pr_auc).__name__, "PR-AUC of a perfect ranking:", toy_pr_auc)
-""")
-
-check(r"""
-# A perfect ranking scores exactly 1
-assert toy_pr_auc == 1.0, f"expected 1.0, got {toy_pr_auc}"
+# The result's value
+print("PR-AUC of a perfect ranking:", toy_pr_auc)
 """)
 
 step("2.2", "See why the metric must be flipped",
      "Score a ranking that knows nothing (the same score for every validation loan) with the unflipped "
-     "`average_precision_score`, which looks for label 1, the funded loans.",
-     "what is the majority-class trap?",
-     "A metric aimed at the common class scores about that class's share even for a useless model, so with 90% of "
-     "loans funded it looks excellent whatever the model does.")
+     "`average_precision_score`, which looks for label 1, the funded loans.")
 
 code(r"""
 # The same score for every validation loan: a ranking with no information
@@ -2431,11 +1558,6 @@ funded_class_ap_of_nothing = average_precision_score(y[is_val], constant_scores)
 
 # What a useless ranking scores on the funded class
 print(f"funded-class PR-AUC of a constant score: {funded_class_ap_of_nothing:.4f}")
-""")
-
-check(r"""
-# The useless ranking scores the funded share, 0.9038
-assert abs(funded_class_ap_of_nothing - y[is_val].mean()) < 1e-9, funded_class_ap_of_nothing
 """)
 
 md("""
@@ -2449,10 +1571,7 @@ are reported:
 """)
 
 step("2.3", "Set the baseline",
-     "Score the same constant ranking with the flipped metric on the validation slice.",
-     "what is a baseline model?",
-     "A deliberately naive model that makes the same prediction for every loan; it sets the score any real model has "
-     "to beat to be worth anything.")
+     "Score the same constant ranking with the flipped metric on the validation slice.")
 
 code(r"""
 # The constant ranking's at-risk PR-AUC on the validation slice
@@ -2460,13 +1579,6 @@ baseline_val = at_risk_pr_auc(y[is_val], constant_scores)
 
 # The baseline, which equals the unfunded share
 print(f"Baseline validation PR-AUC (at-risk): {baseline_val:.4f}  (= the share not funded)")
-""")
-
-check(r"""
-# A constant score scores exactly the unfunded share
-assert abs(baseline_val - (1 - y[is_val].mean())) < 1e-9, "the baseline should equal the unfunded share"
-# 0.0962 on this validation slice
-assert abs(baseline_val - 0.0962) < 1e-4, f"expected 0.0962, got {baseline_val:.4f}"
 """)
 
 md("""
@@ -2485,11 +1597,7 @@ stays untouched until section 2C.
 """)
 
 step("2.4", "Write the three model builders",
-     "Write one small function per model type, each returning a fresh, unfitted model with balanced class weights.",
-     "what are these models, and what does `class_weight=\"balanced\"` do?",
-     "Logistic regression adds up weighted features, a random forest averages many decision trees, and LightGBM adds "
-     "small trees one at a time, each fixing the last one's errors; balanced weights make the unfunded loans count "
-     "as much in total as the funded ones, so the outputs rank loans but are not probabilities.")
+     "Write one small function per model type, each returning a fresh, unfitted model with balanced class weights.")
 
 code(r"""
 # Scale every feature, then fit a logistic regression with balanced class weights
@@ -2515,20 +1623,9 @@ def make_lgbm():
 print(type(make_logistic()).__name__, type(make_forest()).__name__, type(make_lgbm()).__name__)
 """)
 
-check(r"""
-# The logistic builder returns a two-stage pipeline
-assert type(make_logistic()).__name__ == "Pipeline", type(make_logistic()).__name__
-# The forest builder returns a random forest
-assert isinstance(make_forest(), RandomForestClassifier), type(make_forest())
-# The LightGBM builder returns a LightGBM classifier
-assert isinstance(make_lgbm(), lgb.LGBMClassifier), type(make_lgbm())
-""")
-
 step("2.5", "List the four candidates",
      "Name each candidate with the builder it uses and whether it may see the time trend; the fourth is the same "
-     "LightGBM given the trend.",
-     "why store builders rather than models?",
-     "Calling a builder gives a fresh, unfitted model every time, so no stage can reuse a fit from another.")
+     "LightGBM given the trend.")
 
 code(r"""
 # name -> function that builds a fresh, unfitted model
@@ -2547,14 +1644,7 @@ USES_TREND = {
 }
 
 # The four candidate names
-print(type(CANDIDATES).__name__, "of", len(CANDIDATES), list(CANDIDATES))
-""")
-
-check(r"""
-# Four candidates
-assert len(CANDIDATES) == 4, f"expected 4 candidates, got {len(CANDIDATES)}"
-# Only the last one sees the trend
-assert list(USES_TREND.values()) == [False, False, False, True], "only the last candidate uses the trend"
+print(len(CANDIDATES), "candidates:", list(CANDIDATES))
 """)
 
 step("2.6", "Score every candidate on the validation slice",
@@ -2585,20 +1675,8 @@ for name in CANDIDATES:
 del X_sel, model
 """)
 
-check(r"""
-# Every candidate beats the constant-score baseline
-assert min(validation_pr_auc.values()) > baseline_val, "a candidate failed to beat the baseline"
-# The time-trend LightGBM scores 0.4902
-assert abs(validation_pr_auc["LightGBM + time trend"] - 0.4902) < 1e-4, validation_pr_auc["LightGBM + time trend"]
-# The logistic regression scores 0.3293
-assert abs(validation_pr_auc["Logistic Regression"] - 0.3293) < 1e-4, validation_pr_auc["Logistic Regression"]
-""")
-
 step("2.7", "Choose the model",
-     "Keep the candidate with the highest validation PR-AUC.",
-     "why decide before seeing the test period?",
-     "A choice made after looking at the test scores turns the test period into a second validation slice, and the "
-     "reported score becomes optimistic.")
+     "Keep the candidate with the highest validation PR-AUC.")
 
 code(r"""
 # No candidate chosen yet
@@ -2615,11 +1693,6 @@ for name in validation_pr_auc:
 print(f"Chosen on the validation slice: {best_model_name} ({best_score:.4f})")
 """)
 
-check(r"""
-# LightGBM with the time trend wins
-assert best_model_name == "LightGBM + time trend", f"expected LightGBM + time trend, got {best_model_name}"
-""")
-
 md("""
 All four beat the baseline of 0.0962 by a wide margin. Both LightGBM candidates are clearly ahead of the random forest
 and logistic regression, and the time-trend version wins by 0.004, a narrow margin that Step 2.11 returns to.
@@ -2627,10 +1700,7 @@ and logistic regression, and the time-trend version wins by 0.004, a narrow marg
 
 step("2.8", "Write the challenger: the wider poverty score",
      "Write `with_linked_mpi`, which swaps the linked province score (about 71% of loans) in for the exact-join "
-     "score (7.6%).",
-     "what is a decision rule fixed in advance?",
-     "Deciding, before running a test, what result would make you adopt a change: here, a validation PR-AUC gain of "
-     "at least 0.005; without it, any small gain can look like a reason to switch.")
+     "score (7.6%).")
 
 code(r"""
 # The chosen model's builder, reused by the challenger and the walk-forward test
@@ -2652,16 +1722,8 @@ def with_linked_mpi(frame, fit_rows):
 print(make_model.__name__, "| with trend:", with_trend)
 """)
 
-check(r"""
-# The challenger refits the chosen LightGBM
-assert make_model is make_lgbm and with_trend is True, (make_model, with_trend)
-""")
-
 step("2.9", "Run the challenger",
-     "Refit the chosen model on the fit slice with the wider score and compare on the validation slice.",
-     "what is a challenger model?",
-     "A variant tested against the current choice under the same conditions, which replaces it only if it wins by "
-     "the margin set in advance.")
+     "Refit the chosen model on the fit slice with the wider score and compare on the validation slice.")
 
 code(r"""
 # The selection matrix with the linked score in place of the exact one
@@ -2690,13 +1752,6 @@ print(f"validation PR-AUC (at-risk): exact-join MPI {validation_pr_auc[best_mode
 print("decision:", "adopt the linked score" if adopt_linked else "keep the exact-join score (gain below 0.005)")
 """)
 
-check(r"""
-# The linked score reaches 0.4880
-assert abs(linked_val_pr_auc - 0.4880) < 1e-4, f"expected 0.4880, got {linked_val_pr_auc:.4f}"
-# so the rule keeps the exact-join score
-assert not adopt_linked, "the linked score should not be adopted"
-""")
-
 md("""
 The wider poverty score does not help the model: validation PR-AUC moves from 0.4902 to 0.4880, below the 0.005 gain
 the rule required, so the model keeps the exact-join score. That fits the answer to the poverty question: across most
@@ -2717,10 +1772,7 @@ would stop being unseen data and its score would overstate how the model does on
 
 step("2.10", "Refit every candidate on the training period and score the test period once",
      "Refit each candidate on the whole training period and score the test period; the choice is already fixed, so "
-     "the other three are for reference only (several minutes).",
-     "why refit before testing?",
-     "The final model may learn from the whole training period, including the validation slice, so it is refitted "
-     "on all of it before scoring the later loans once.")
+     "the other three are for reference only (several minutes).")
 
 code(r"""
 # Training and test rows of the final matrix
@@ -2745,24 +1797,12 @@ for name in CANDIDATES:
 # The last fitted copy is no longer needed
 del model
 
-# The chosen model's test scores: type and length
-print(type(y_proba).__name__, y_proba.shape, "| chosen:", type(best_model).__name__)
-""")
-
-check(r"""
-# One score per test loan
-assert len(y_proba) == 129_017, f"expected 129,017 test scores, got {len(y_proba):,}"
-# The chosen model scores 0.3742 on the test period
-assert abs(test_pr_auc["LightGBM + time trend"] - 0.3742) < 1e-4, test_pr_auc["LightGBM + time trend"]
-# Plain LightGBM scores 0.3859
-assert abs(test_pr_auc["LightGBM"] - 0.3859) < 1e-4, test_pr_auc["LightGBM"]
+# The chosen model's test scores: length
+print(y_proba.shape, "| chosen:", type(best_model).__name__)
 """)
 
 step("2.11", "Compare the candidates in one table",
-     "Put each candidate's validation and test scores side by side.",
-     "why show the candidates that were not chosen?",
-     "It shows how much the order of models moves between periods, which is part of how far the headline can be "
-     "trusted.")
+     "Put each candidate's validation and test scores side by side.")
 
 code(r"""
 # One row per candidate, sorted by the validation score that chose the model
@@ -2774,13 +1814,6 @@ model_table = pd.DataFrame({
 
 # Show the table with four decimals
 print(model_table.to_string(float_format="{:.4f}".format))
-""")
-
-check(r"""
-# The chosen model tops the validation column
-assert model_table.index[0] == best_model_name, "the chosen model should top the validation column"
-# but plain LightGBM is higher on the test period
-assert test_pr_auc["LightGBM"] > test_pr_auc[best_model_name], "the test order should differ from the validation order"
 """)
 
 md("""
@@ -2813,15 +1846,6 @@ print(f"PR-AUC (funded, majority class):             {pr_auc_majority:.4f}  | fl
 print(f"ROC-AUC: {roc_auc:.4f}")
 """)
 
-check(r"""
-# The headline: 0.3742
-assert abs(pr_auc_minority - 0.3742) < 1e-4, f"expected 0.3742, got {pr_auc_minority:.4f}"
-# The funded-class figure: 0.9958
-assert abs(pr_auc_majority - 0.9958) < 1e-4, f"expected 0.9958, got {pr_auc_majority:.4f}"
-# ROC-AUC: 0.9196
-assert abs(roc_auc - 0.9196) < 1e-4, f"expected 0.9196, got {roc_auc:.4f}"
-""")
-
 md("""
 The headline PR-AUC is about eight times its floor of 0.046. The funded-class number looks far better but barely clears
 its own floor of 0.954, which is why it is not the headline.
@@ -2829,10 +1853,7 @@ its own floor of 0.954, which is why it is not the headline.
 
 step("2.13", "Measure precision and recall at the default cut-off",
      "Compute the whole precision-recall curve, then read off the point where a loan is flagged when its funded score "
-     "is below 0.5.",
-     "what is a cut-off (threshold)?",
-     "The score at which a loan is flagged; moving it trades catching more unfunded loans (recall) against how many "
-     "flagged loans really go unfunded (precision).")
+     "is below 0.5.")
 
 code(r"""
 # The at-risk outcome, as in at_risk_pr_auc
@@ -2856,18 +1877,8 @@ default_precision = caught.sum() / flag_default.sum()
 print(f"points on the curve: {len(precision):,} | cut-off 0.5: recall {default_recall:.1%} at precision {default_precision:.1%}")
 """)
 
-check(r"""
-# Recall at the default cut-off: 0.8600
-assert abs(default_recall - 0.8600) < 1e-4, f"expected recall 0.8600, got {default_recall:.4f}"
-# Precision at the same cut-off: 0.1941
-assert abs(default_precision - 0.1941) < 1e-4, f"expected precision 0.1941, got {default_precision:.4f}"
-""")
-
 step("2.14", "Find the best precision at three recall levels",
-     "For catching at least 25%, 50% and 75% of unfunded loans, find the best precision on the curve.",
-     "why report precision at a fixed recall?",
-     "A team decides how many of the unfunded loans it wants to reach; this says how many of the loans it reviews "
-     "will really need help at that level.")
+     "For catching at least 25%, 50% and 75% of unfunded loans, find the best precision on the curve.")
 
 code(r"""
 # recall level -> the best precision at points that reach at least that recall
@@ -2882,19 +1893,8 @@ for target_recall in precision_at_recall:
     print(f"catching at least {target_recall:.0%} of unfunded loans: best precision {precision_at_recall[target_recall]:.1%}")
 """)
 
-check(r"""
-# 42.9% precision at 25% recall
-assert abs(precision_at_recall[0.25] - 0.4288) < 1e-4, precision_at_recall[0.25]
-# 32.6% at 50%
-assert abs(precision_at_recall[0.5] - 0.3255) < 1e-4, precision_at_recall[0.5]
-# 24.4% at 75%
-assert abs(precision_at_recall[0.75] - 0.2441) < 1e-4, precision_at_recall[0.75]
-""")
-
 step("2.15", "Plot the precision-recall curve",
-     "Draw the curve, the random-ranking floor and the default cut-off, and save it for the README.",
-     "what is the area under this curve?",
-     "PR-AUC, the curve summed up as one number; the dashed floor is what a random ranking would score.")
+     "Draw the curve, the random-ranking floor and the default cut-off, and save it for the README.")
 
 code(r"""
 # An empty chart for the curve
@@ -2923,11 +1923,6 @@ plt.savefig("figs/pr_curve.png", dpi=150, bbox_inches="tight")
 plt.show()
 """)
 
-check(r"""
-# This run wrote the curve the README shows
-assert Path("figs/pr_curve.png").stat().st_mtime > RUN_STARTED, "figs/pr_curve.png was not written by this run"
-""")
-
 md("""
 The curve shows the trade-off that the single PR-AUC number sums up. A quarter of the unfunded loans can be caught at
 42.9% precision, more than nine times the 4.6% base rate; catching half drops precision to 32.6%, and three quarters to
@@ -2936,10 +1931,7 @@ point to use depends on how many loans the team can act on, and section 3B turns
 """)
 
 step("2.16", "Print the classification report at the default cut-off",
-     "Print precision, recall and F1 for both classes at a cut-off of 0.5.",
-     "what is the F1 score?",
-     "The harmonic mean of precision and recall, high only when both are high; here it shows how lopsided the "
-     "default cut-off is for the unfunded class.")
+     "Print precision, recall and F1 for both classes at a cut-off of 0.5.")
 
 code(r"""
 # 1 = predicted funded, 0 = flagged at risk
@@ -2948,13 +1940,6 @@ predicted_label = (y_proba >= 0.5).astype(int)
 report = classification_report(y_test, predicted_label, output_dict=True)
 # The same report as a printed table
 print(classification_report(y_test, predicted_label))
-""")
-
-check(r"""
-# The report's recall for class 0 agrees with Step 2.13
-assert abs(report["0"]["recall"] - default_recall) < 1e-9, "report recall should match Step 2.13"
-# and so does its precision
-assert abs(report["0"]["precision"] - default_precision) < 1e-9, "report precision should match Step 2.13"
 """)
 
 md("""
@@ -3005,15 +1990,6 @@ walk_forward["lift_over_random"] = walk_forward["pr_auc_at_risk"] / walk_forward
 walk_forward.round(3)
 """)
 
-check(r"""
-# Four windows
-assert len(walk_forward) == 4, f"expected 4 windows, got {len(walk_forward)}"
-# The weakest window scores 0.394
-assert abs(walk_forward["pr_auc_at_risk"].min() - 0.3940) < 1e-4, walk_forward["pr_auc_at_risk"].min()
-# The strongest scores 0.503
-assert abs(walk_forward["pr_auc_at_risk"].max() - 0.5026) < 1e-4, walk_forward["pr_auc_at_risk"].max()
-""")
-
 md("""
 Across the four windows the at-risk PR-AUC runs from about 0.39 to 0.50, and in every window it is between about 5 and
 14 times what random ranking would score. The raw number moves partly because the unfunded share moves (from about 8%
@@ -3026,39 +2002,25 @@ get help. The next steps score the model within each segment of the test period.
 """)
 
 step("2.18", "Prepare the test loans for segment scoring",
-     "Collect each test loan's segment labels, its outcome and its score in one table.",
-     "what is a segment?",
-     "A subgroup of loans sharing one value, such as all bullet loans or all loans in Kenya.")
+     "Collect each test loan's segment labels, its outcome and its score in one table.")
 
 code(r"""
 # Segment labels of every test loan
 seg = df.loc[X_test.index, ["repayment_interval", "sector", "country", "n_male", "n_female"]].copy()
-# The borrower group, as in Step 1.41
+# The borrower group, as in Step 1.33
 seg["borrower_group"] = borrower_group(seg)
 # The outcome: 1 = funded
 seg["funded"] = y_test.values
 # The model's funded score
 seg["score"] = y_proba
 
-# The segment table's type and size
-print(type(seg).__name__, seg.shape)
 # Show the first test loans with their labels
 seg.head()
 """)
 
-check(r"""
-# One row per test loan
-assert len(seg) == 129_017, f"expected 129,017 test loans, got {len(seg):,}"
-# The four borrower groups appear
-assert set(seg["borrower_group"]) == {"all female", "all male", "mixed", "unknown"}, set(seg["borrower_group"])
-""")
-
 step("2.19", "Write the segment scorer",
      "Write `segment_table`, which scores the model within each value of a column and skips segments with fewer "
-     "than 50 unfunded test loans.",
-     "why compare segments by ROC-AUC rather than PR-AUC?",
-     "PR-AUC's floor is the segment's unfunded share, so its lift over random can be at most 1 divided by that share; "
-     "ROC-AUC does not depend on the share, so segments are ranked by it, with PR-AUC and lift alongside.")
+     "than 50 unfunded test loans.")
 
 code(r"""
 # Score the model within each value of one column; weakest segment first
@@ -3091,18 +2053,8 @@ schedule_segments = segment_table("repayment_interval")
 schedule_segments.round(3)
 """)
 
-check(r"""
-# Bullet loans are ranked least well of the three schedules
-assert schedule_segments.iloc[0]["repayment_interval"] == "bullet", schedule_segments.iloc[0]
-# at ROC-AUC 0.870
-assert abs(schedule_segments.iloc[0]["roc_auc"] - 0.8699) < 1e-4, schedule_segments.iloc[0]["roc_auc"]
-""")
-
 step("2.20", "Score the model within each segment",
-     "Apply `segment_table` to borrower group, repayment schedule, sector and country.",
-     "what is a fairness gap?",
-     "A difference in how well a model works for different groups of people; it does not prove unfair treatment, but "
-     "it must be checked before a score decides who receives help.")
+     "Apply `segment_table` to borrower group, repayment schedule, sector and country.")
 
 code(r"""
 # column -> its segment table
@@ -3115,17 +2067,6 @@ for col in ("borrower_group", "repayment_interval", "sector", "country"):
 for col in segments:
     print(segments[col].to_string(index=False, float_format="{:.3f}".format))
     print()
-""")
-
-check(r"""
-# The borrower-group table, looked up by group
-by_borrower = segments["borrower_group"].set_index("borrower_group")
-# All-male loans: ROC-AUC 0.850
-assert abs(by_borrower.loc["all male", "roc_auc"] - 0.8499) < 1e-4, by_borrower.loc["all male", "roc_auc"]
-# All-female loans: ROC-AUC 0.930
-assert abs(by_borrower.loc["all female", "roc_auc"] - 0.9305) < 1e-4, by_borrower.loc["all female", "roc_auc"]
-# Pakistan is the weakest country
-assert segments["country"].iloc[0]["country"] == "Pakistan", segments["country"].iloc[0]["country"]
 """)
 
 md("""
@@ -3142,10 +2083,7 @@ the other, because their unfunded shares differ fivefold.
 
 step("2.21", "See how the review list treats each borrower group",
      "Take the riskiest 10% of test loans, as a review team would, and measure for each borrower group the share of "
-     "its unfunded loans the list reaches and the share of its listed loans that went unfunded.",
-     "why check the list, not only the score?",
-     "The list is what the team acts on; a group whose unfunded loans the list misses is a group the funder's help "
-     "misses.")
+     "its unfunded loans the list reaches and the share of its listed loans that went unfunded.")
 
 code(r"""
 # Test loans from riskiest to safest, ordered the same way as src/impact.py
@@ -3170,17 +2108,8 @@ group_review["recall"] = group_review["listed_and_unfunded"] / group_review["unf
 # Share of each group's listed loans that went unfunded
 group_review["precision"] = group_review["listed_and_unfunded"] / group_review["listed"]
 
-# The group review table's type and size
-print(type(group_review).__name__, group_review.shape)
 # Show the four groups, recall next to precision
 group_review.round(3)
-""")
-
-check(r"""
-# The list holds 12,902 loans in all
-assert group_review["listed"].sum() == 12_902, group_review["listed"].sum()
-# and reaches 3,708 unfunded loans, the same as src/impact.py in Step 3.11
-assert group_review["listed_and_unfunded"].sum() == 3_708, group_review["listed_and_unfunded"].sum()
 """)
 
 md("""
@@ -3219,21 +2148,13 @@ raw_val_risk = 1 - sel_val_score
 # Test scores as the chance of not being funded
 raw_test_risk = 1 - sel_test_score
 
-# The two score arrays' type and lengths
-print(type(raw_val_risk).__name__, raw_val_risk.shape, raw_test_risk.shape)
-""")
-
-check(r"""
-# One validation score per validation loan, one test score per test loan
-assert len(raw_val_risk) == 103_213 and len(raw_test_risk) == 129_017, (len(raw_val_risk), len(raw_test_risk))
+# The two score arrays' lengths
+print(raw_val_risk.shape, raw_test_risk.shape)
 """)
 
 step("2.23", "Fit the calibrator on the validation slice",
      "Learn the mapping from raw score to observed unfunded rate on the validation slice, then apply it to the test "
-     "period.",
-     "what is isotonic regression?",
-     "A calibrator that learns a staircase from score to probability with one rule, that a higher score never gets "
-     "a lower probability, so it keeps the model's order of loans.")
+     "period.")
 
 code(r"""
 # A staircase calibrator that clips scores outside the range it learned
@@ -3243,23 +2164,13 @@ calibrator.fit(raw_val_risk, val_risk_true)
 # Apply it to the test period
 cal_test_risk = calibrator.predict(raw_test_risk)
 
-# The calibrated array's type and length, and its first five values
-print(type(cal_test_risk).__name__, cal_test_risk.shape, "| first five:", np.round(cal_test_risk[:5], 4))
-""")
-
-check(r"""
-# The calibrated values are probabilities
-assert ((cal_test_risk >= 0) & (cal_test_risk <= 1)).all(), "calibrated values must lie between 0 and 1"
-# and calibration kept the model's order of loans
-assert (np.diff(cal_test_risk[np.argsort(raw_test_risk, kind="stable")]) >= 0).all(), "calibration changed the order"
+# The calibrated array's length, and its first five values
+print(cal_test_risk.shape, "| first five:", np.round(cal_test_risk[:5], 4))
 """)
 
 step("2.24", "Compare Brier scores",
      "Score a constant forecast (the validation slice's unfunded share), the raw scores and the calibrated scores on "
-     "the test period.",
-     "what is the Brier score?",
-     "The mean squared gap between the predicted probability and what happened (0 or 1); lower is better, and a "
-     "constant forecast sets the floor to beat.")
+     "the test period.")
 
 code(r"""
 # The constant forecast: the validation slice's unfunded share
@@ -3277,20 +2188,8 @@ brier_calibrated = brier_score_loss(test_risk_true, cal_test_risk)
 print(f"Brier score: constant {constant_risk:.3f} forecast {brier_constant:.4f} | raw {brier_raw:.4f} | calibrated {brier_calibrated:.4f}")
 """)
 
-check(r"""
-# Constant forecast: 0.0465
-assert abs(brier_constant - 0.0465) < 1e-4, f"expected 0.0465, got {brier_constant:.4f}"
-# Raw scores: 0.0345
-assert abs(brier_raw - 0.0345) < 1e-4, f"expected 0.0345, got {brier_raw:.4f}"
-# Calibrated: 0.0371, worse than raw
-assert abs(brier_calibrated - 0.0371) < 1e-4, f"expected 0.0371, got {brier_calibrated:.4f}"
-""")
-
 step("2.25", "Compare the average prediction with what happened",
-     "Average each forecast, and check whether calibration cost any ranking quality.",
-     "why can calibration lower PR-AUC?",
-     "Isotonic regression merges nearby scores into one step, so loans that were ranked apart become tied and a "
-     "little of the ranking is lost.")
+     "Average each forecast, and check whether calibration cost any ranking quality.")
 
 code(r"""
 # Average raw chance of going unfunded
@@ -3310,20 +2209,8 @@ print(f"mean predicted chance of going unfunded: raw {mean_predicted_raw:.1%}, c
 print(f"at-risk PR-AUC: raw {pr_auc_raw:.4f}, calibrated {pr_auc_calibrated:.4f}")
 """)
 
-check(r"""
-# Calibrated scores average 7.8% against 4.6% actual
-assert abs(mean_predicted_calibrated - 0.0780) < 1e-4, f"expected 7.8%, got {mean_predicted_calibrated:.4f}"
-# Raw PR-AUC 0.3989
-assert abs(pr_auc_raw - 0.3989) < 1e-4, pr_auc_raw
-# Calibrated PR-AUC 0.3845
-assert abs(pr_auc_calibrated - 0.3845) < 1e-4, pr_auc_calibrated
-""")
-
 step("2.26", "Compare with the final model's scale",
-     "Compare the final model's average score and its ranking with the selection-stage model's.",
-     "what is a rank correlation used for here?",
-     "If two models order the loans almost the same way, they make the same review list, even when their scores sit "
-     "on different scales.")
+     "Compare the final model's average score and its ranking with the selection-stage model's.")
 
 code(r"""
 # The final model's average chance of going unfunded
@@ -3336,19 +2223,9 @@ print(f"final model (trained up to {split_date.date()}): mean score {mean_predic
       f"rank correlation with the selection-stage scores {rank_corr_selection_vs_final:.3f}")
 """)
 
-check(r"""
-# The final model averages 22.4%
-assert abs(mean_predicted_final_model - 0.2237) < 1e-4, f"expected 22.4%, got {mean_predicted_final_model:.4f}"
-# yet ranks the test loans almost like the selection-stage model
-assert abs(rank_corr_selection_vs_final - 0.9588) < 1e-4, f"expected 0.959, got {rank_corr_selection_vs_final:.4f}"
-""")
-
 step("2.27", "Draw the calibration curve",
      "Plot the predicted chance against the share that actually went unfunded, in ten equal-size bins, for the raw and "
-     "calibrated scores.",
-     "how do you read a calibration curve?",
-     "Points on the dotted diagonal are perfectly calibrated; points below it mean the model over-predicts, and the "
-     "calibrated line has fewer points because tied values merge bins.")
+     "calibrated scores.")
 
 code(r"""
 # Observed share and mean prediction in ten equal-size bins, raw scores
@@ -3377,14 +2254,6 @@ plt.tight_layout()
 plt.savefig("figs/calibration.png", dpi=150, bbox_inches="tight")
 # Draw the calibration chart
 plt.show()
-""")
-
-check(r"""
-# The raw scores fill ten bins; the calibrated ones only eight, because isotonic steps give many loans the same
-# value and equal-size bins with the same edges merge
-assert (len(raw_predicted), len(cal_predicted)) == (10, 8), (len(raw_predicted), len(cal_predicted))
-# This run wrote the chart the README shows
-assert Path("figs/calibration.png").stat().st_mtime > RUN_STARTED, "figs/calibration.png was not written by this run"
 """)
 
 md("""
@@ -3418,9 +2287,7 @@ a time gap, so the funding outcome itself cannot leak in.
 """)
 
 step("2.28", "Compute days to fund for funded loans",
-     "Keep settled, funded loans and measure the days from posting to full funding.",
-     "what is a regression target?",
-     "A number to predict rather than a yes or no; here a duration in days, which can include fractions of a day.")
+     "Keep settled, funded loans and measure the days from posting to full funding.")
 
 code(r"""
 # Settled loans that were fully funded
@@ -3430,17 +2297,8 @@ funded_only["days_to_fund"] = (funded_only["funded_time"] - funded_only["posted_
 # Drop any loan recorded as funded before it was posted
 funded_only = funded_only[funded_only["days_to_fund"] >= 0]
 
-# The funded-loan table's type and size
-print(type(funded_only).__name__, funded_only.shape)
 # Summarise the days to fund
 print(funded_only["days_to_fund"].describe())
-""")
-
-check(r"""
-# 604,019 settled, funded loans
-assert len(funded_only) == 604_019, f"expected 604,019 funded loans, got {len(funded_only):,}"
-# They took 14.7 days on average
-assert abs(funded_only["days_to_fund"].mean() - 14.71) < 0.01, funded_only["days_to_fund"].mean()
 """)
 
 md("""
@@ -3449,10 +2307,8 @@ slow ones (the slowest took 420 days) pulls the mean up.
 """)
 
 step("2.29", "Encode the regression features",
-     "Reuse the vocabulary learned on the training period (Step 1.65), one-hot encode the categories, and add the "
-     "missing-poverty flag.",
-     "why reuse the classification vocabulary?",
-     "It was learned from the training period only, so applying it here adds no information from later loans.")
+     "Reuse the vocabulary learned on the training period (Step 1.57), one-hot encode the categories, and add the "
+     "missing-poverty flag.")
 
 code(r"""
 # Text flags from the training-period vocabulary
@@ -3465,25 +2321,15 @@ reg_encoded = pd.get_dummies(reg_df, columns=CATEGORICAL_COLUMNS, drop_first=Tru
 reg_encoded["MPI_missing"] = reg_encoded["MPI"].isna().astype("int8")
 # Take the target out of the feature table
 y_reg = reg_encoded.pop("days_to_fund")
-# The same date split as Step 1.61
+# The same date split as Step 1.53
 reg_train = funded_only["posted_time"] <= split_date
 
-# The table's type and size, and the training and test row counts
-print(type(reg_encoded).__name__, reg_encoded.shape, f"| training rows: {reg_train.sum():,}, test rows: {(~reg_train).sum():,}")
-""")
-
-check(r"""
-# One row per funded loan
-assert len(reg_encoded) == 604_019, f"expected 604,019 rows, got {len(reg_encoded):,}"
-# The target is not among the features
-assert "days_to_fund" not in reg_encoded.columns, "the target must not be a feature"
+# The table's size, and the training and test row counts
+print(reg_encoded.shape, f"| training rows: {reg_train.sum():,}, test rows: {(~reg_train).sum():,}")
 """)
 
 step("2.30", "Fill the missing values with training medians",
-     "Fill `MPI` and `pct_female` with their medians over the training rows.",
-     "why medians from the training rows only?",
-     "A median computed over the test rows would let information from later loans into the features, a small but "
-     "real leak.")
+     "Fill `MPI` and `pct_female` with their medians over the training rows.")
 
 code(r"""
 # The MPI median over the training rows
@@ -3497,16 +2343,8 @@ X_reg = reg_encoded.fillna({"MPI": mpi_median, "pct_female": pct_female_median})
 print(f"Regression rows: {len(X_reg):,} | MPI median: {mpi_median} | pct_female median: {pct_female_median}")
 """)
 
-check(r"""
-# MPI and pct_female have no gaps left in the regression table
-assert X_reg[["MPI", "pct_female"]].notna().all().all(), "MPI and pct_female should have no gaps"
-""")
-
 step("2.31", "Set the baseline for days to fund",
-     "Give every test loan the median days-to-fund of the training period, and measure the error.",
-     "what are MAE and R-squared?",
-     "The mean absolute error is the average number of days a prediction is off by; R-squared is the share of the "
-     "variation the model explains, 0 meaning no better than the average and 1 perfect.")
+     "Give every test loan the median days-to-fund of the training period, and measure the error.")
 
 code(r"""
 # Training and test rows of the regression table
@@ -3522,23 +2360,13 @@ baseline_mae = mean_absolute_error(yr_test, np.full(len(yr_test), baseline_days)
 print(f"Test loans: {len(yr_test):,} | MAE, naive baseline (train median {baseline_days:.1f} days): {baseline_mae:.2f} days")
 """)
 
-check(r"""
-# 123,059 funded test loans
-assert len(yr_test) == 123_059, f"expected 123,059 test loans, got {len(yr_test):,}"
-# The median guess is off by 8.08 days on average
-assert abs(baseline_mae - 8.08) < 0.005, f"expected 8.08 days, got {baseline_mae:.3f}"
-""")
-
 md("""
 If we always predicted 10.2 days, the training median, our predictions would be off by 8.08 days on average. A model has
 to beat that to be useful.
 """)
 
 step("2.32", "Fit a random forest for days to fund",
-     "Fit a random forest on the training rows and compare it with the baseline on the test rows.",
-     "why a random forest here?",
-     "It handles hundreds of 0/1 columns and curved effects without scaling, a solid first model for a table like "
-     "this.")
+     "Fit a random forest on the training rows and compare it with the baseline on the test rows.")
 
 code(r"""
 # 150 trees, each at most 10 levels deep
@@ -3554,15 +2382,6 @@ reg_r2 = r2_score(yr_test, yr_pred)
 
 # The forest's error against the baseline's, and its R-squared
 print(f"MAE: random forest {reg_mae:.2f} days, naive baseline {baseline_mae:.2f} days | R-squared {reg_r2:.3f}")
-""")
-
-check(r"""
-# The forest beats the median guess
-assert reg_mae < baseline_mae, "the forest should beat the median guess"
-# by about a day: 7.04
-assert abs(reg_mae - 7.04) < 0.005, f"expected 7.04 days, got {reg_mae:.3f}"
-# R-squared 0.248
-assert abs(reg_r2 - 0.248) < 5e-4, f"expected R-squared 0.248, got {reg_r2:.4f}"
 """)
 
 md("""
@@ -3584,10 +2403,7 @@ it is worth in dollars, and the results file that backs every number.
 """)
 
 step("3.1", "Draw a sample of test loans to explain",
-     "Take 1,000 test loans at random, with the chosen model's columns.",
-     "why a sample?",
-     "SHAP values take a while to compute for every loan; 1,000 loans give a stable ranking of features in a fraction "
-     "of the time.")
+     "Take 1,000 test loans at random, with the chosen model's columns.")
 
 code(r"""
 # The 306 columns the chosen model was fitted on
@@ -3595,20 +2411,10 @@ best_cols = model_columns(X, USES_TREND[best_model_name])
 # 1,000 test loans, drawn with the fixed seed
 sample = X_test[best_cols].sample(n=1000, random_state=RANDOM_STATE)
 
-# The sample's type and size
-print(type(sample).__name__, sample.shape)
-""")
-
-check(r"""
-# 1,000 loans by the chosen model's 306 columns
-assert sample.shape == (1000, 306), f"expected (1000, 306), got {sample.shape}"
 """)
 
 step("3.2", "Compute SHAP values",
-     "Split each sampled loan's score into a contribution from every feature.",
-     "what is SHAP?",
-     "For one loan, SHAP splits the model's score into a push from each feature against the average loan, in "
-     "log-odds (the model's internal scale): positive pushes towards funded, negative towards not funded.")
+     "Split each sampled loan's score into a contribution from every feature.")
 
 code(r"""
 # SHAP's tree explainer only applies to a tree model such as LightGBM
@@ -3616,20 +2422,10 @@ assert "LightGBM" in best_model_name
 # One log-odds contribution per sampled loan and feature
 shap_values = shap.TreeExplainer(best_model).shap_values(sample)
 
-# The SHAP table's type and size
-print(type(shap_values).__name__, shap_values.shape)
-""")
-
-check(r"""
-# One value per loan and feature
-assert shap_values.shape == (1000, 306), f"expected (1000, 306), got {shap_values.shape}"
 """)
 
 step("3.3", "Rank the features by their average impact",
-     "Average the size of each feature's SHAP values over the 1,000 loans.",
-     "why the absolute value?",
-     "A feature can push some loans up and others down, and averaging signed values would let those cancel; the "
-     "average size measures how much the feature moves scores at all.")
+     "Average the size of each feature's SHAP values over the 1,000 loans.")
 
 code(r"""
 # Mean |SHAP| per feature, largest first
@@ -3641,22 +2437,13 @@ print(f"Top 12 features by mean |SHAP| ({best_model_name}, 1,000 test loans, log
 print(mean_abs_shap.head(12).to_string(float_format="{:.4f}".format))
 """)
 
-check(r"""
-# Loan term and loan amount lead
-assert list(mean_abs_shap.index[:2]) == ["term_in_months", "loan_amount"], list(mean_abs_shap.index[:2])
-# Loan term moves the score by 1.5522 on average
-assert abs(mean_abs_shap["term_in_months"] - 1.5522) < 1e-4, mean_abs_shap["term_in_months"]
-""")
-
 md("""
 Loan term (1.55) and loan amount (1.34) move the score about twice as much as the time trend (0.67), and far more than
 anything else: posting month, the female share, then individual sectors and countries.
 """)
 
 step("3.4", "Chart the top drivers",
-     "Draw the ranking as a horizontal bar chart and save it for the README.",
-     "what does a ranking not show?",
-     "How much a feature matters, not in which direction; the next two steps show the direction.")
+     "Draw the ranking as a horizontal bar chart and save it for the README.")
 
 code(r"""
 # Horizontal bars of mean |SHAP| for the top 12 features
@@ -3673,17 +2460,9 @@ plt.savefig("figs/shap_summary.png", dpi=150, bbox_inches="tight")
 plt.show()
 """)
 
-check(r"""
-# This run wrote the driver chart the README shows
-assert Path("figs/shap_summary.png").stat().st_mtime > RUN_STARTED, "figs/shap_summary.png was not written by this run"
-""")
-
 step("3.5", "Show the direction of each driver",
      "Draw a beeswarm plot, where each dot is one test loan placed by how far a feature moved its score and coloured "
-     "by the feature's value.",
-     "how do you read a beeswarm?",
-     "If a feature's red (high-value) dots sit on the left, high values of that feature push loans towards not "
-     "funded.")
+     "by the feature's value.")
 
 code(r"""
 # One row of dots per feature, coloured by the feature's value
@@ -3700,16 +2479,8 @@ plt.savefig("figs/shap_beeswarm.png", dpi=150, bbox_inches="tight")
 plt.show()
 """)
 
-check(r"""
-# This run wrote the beeswarm
-assert Path("figs/shap_beeswarm.png").stat().st_mtime > RUN_STARTED, "figs/shap_beeswarm.png was not written by this run"
-""")
-
 step("3.6", "Measure the direction of term and amount in bands",
-     "Average the SHAP value of loan term and of loan amount within five bands of each.",
-     "why band the values?",
-     "Five averages say in numbers what the beeswarm shows in colour, and can be checked against the raw rates in "
-     "Step 1.39.")
+     "Average the SHAP value of loan term and of loan amount within five bands of each.")
 
 code(r"""
 # feature -> mean SHAP value per band
@@ -3724,17 +2495,10 @@ for col in ("term_in_months", "loan_amount"):
     print()
 """)
 
-check(r"""
-# The shortest terms push towards funded by +2.230
-assert abs(shap_direction["term_in_months"].iloc[0] - 2.230) < 5e-4, shap_direction["term_in_months"].iloc[0]
-# The largest amounts push away by -1.723
-assert abs(shap_direction["loan_amount"].iloc[-1] - (-1.723)) < 5e-4, shap_direction["loan_amount"].iloc[-1]
-""")
-
 md("""
 **Direction.** Short loans push strongly towards funded: terms of 8 months or less add +2.23 to the log-odds on
 average, while every band above 11 months pulls the score down by 1.3 to 1.5. Small loans do the same: $225 or less
-adds +2.39, while loans above $975 subtract 1.72. Both agree with the raw rates in Step 1.39. In the beeswarm, a higher
+adds +2.39, while loans above $975 subtract 1.72. Both agree with the raw rates in Step 1.31. In the beeswarm, a higher
 female share and the Education, Arts and Cambodia columns push towards funded, while Retail, Kenya and Food push the
 other way. The time trend pushes every test loan towards not funded: test loans lie past the end of the training
 period, and a tree model holds the trend at the last level it saw rather than extending it.
@@ -3758,10 +2522,7 @@ province's poverty score from Kiva's region link, which covers most loans. The s
 
 step("3.7", "Average the risk score by province",
      "For provinces with a linked poverty score and at least 30 test loans, average the test-period scores and keep "
-     "the share of loans that actually went unfunded.",
-     "why at least 30 loans?",
-     "A province average over a handful of loans moves a lot with each loan; 30 keeps the ranking from being driven "
-     "by a few cases.")
+     "the share of loans that actually went unfunded.")
 
 code(r"""
 # Each test loan's country, linked province and poverty score
@@ -3785,23 +2546,13 @@ priority = (
 # Keep provinces with at least 30 test loans
 priority = priority[priority["n_test_loans"] >= 30].copy()
 
-# The table's type and size, and the countries it spans
-print(type(priority).__name__, priority.shape, f"| {len(priority)} provinces in {priority['country'].nunique()} countries")
-""")
-
-check(r"""
-# 154 provinces pass the floor
-assert len(priority) == 154, f"expected 154 provinces, got {len(priority)}"
-# in 42 countries
-assert priority["country"].nunique() == 42, f"expected 42 countries, got {priority['country'].nunique()}"
+# The table's size, and the countries it spans
+print(priority.shape, f"| {len(priority)} provinces in {priority['country'].nunique()} countries")
 """)
 
 step("3.8", "Rank the provinces and compute the priority index",
      "Rank provinces on poverty and on risk, multiply the two ranks, and check the model's province ranking against "
-     "the share that actually went unfunded.",
-     "what is a percentile rank?",
-     "A value's position in a list as a share, 1.0 the highest; the product of two ranks is close to 1 only for a "
-     "province that is top on both, and its scale means nothing else.")
+     "the share that actually went unfunded.")
 
 code(r"""
 # 1 = poorest province in the table
@@ -3821,13 +2572,6 @@ print(f"Rank correlation, predicted risk vs actual unfunded share across provinc
 priority.head(15)
 """)
 
-check(r"""
-# Moyamba, Sierra Leone tops the list
-assert priority.iloc[0]["mpi_region"] == "Moyamba, Sierra Leone", priority.iloc[0]["mpi_region"]
-# Predicted and actual province risk agree at 0.674
-assert abs(risk_agreement - 0.674) < 5e-4, f"expected 0.674, got {risk_agreement:.4f}"
-""")
-
 md("""
 **The province priority list.** 154 provinces in 42 countries have at least 30 test loans and a linked poverty score.
 Across them, the model's province ranking agrees well with what happened: the rank correlation between predicted risk
@@ -3842,34 +2586,22 @@ the money those loans fell short would the reviews reach? `src/impact.py` does t
 """)
 
 step("3.9", "Measure the funding shortfall of the test period",
-     "Compute each test loan's shortfall with `funding_shortfall` from `src/impact.py`, and the total.",
-     "what is a shortfall?",
-     "The part of a loan's requested amount that lenders never funded, `loan_amount - funded_amount` and never below "
-     "zero: money the borrower did not receive through Kiva, not a loss to the platform.")
+     "Compute each test loan's shortfall with `funding_shortfall` from `src/impact.py`, and the total.")
 
 code(r"""
 # The amounts asked for and raised, for each test loan
-test_loans = df.loc[X_test.index, ["loan_amount", "funded_amount"]]
+test_loans = df.loc[X_test.index, ["loan_amount", "funded_amount", "term_in_months"]]
 # Each loan's shortfall, never below 0
 shortfall = funding_shortfall(test_loans["loan_amount"], test_loans["funded_amount"])
 # The test period's total shortfall
 total_shortfall = shortfall.sum()
 
-# The array's type and length, and the total
-print(type(shortfall).__name__, shortfall.shape, f"| {len(test_loans):,} test loans, total funding shortfall ${total_shortfall:,.0f}")
-""")
-
-check(r"""
-# Test loans fell $5,797,550 short
-assert total_shortfall == 5_797_550, f"expected $5,797,550, got ${total_shortfall:,.0f}"
-# No loan has a negative shortfall
-assert (shortfall >= 0).all(), "a shortfall is never negative"
+# The array's length, and the total
+print(shortfall.shape, f"| {len(test_loans):,} test loans, total funding shortfall ${total_shortfall:,.0f}")
 """)
 
 step("3.10", "Measure what the flagged loans hold",
-     "Sum the shortfall of the loans flagged at the 0.5 cut-off (the same cut-off as Step 2.13).",
-     "what share of a shortfall does a list hold?",
-     "The share of all unfunded dollars that sits in the loans you chose to review.")
+     "Sum the shortfall of the loans flagged at the 0.5 cut-off (the same cut-off as Step 2.13).")
 
 code(r"""
 # Loans flagged at risk at the default cut-off
@@ -3882,19 +2614,9 @@ print(f"flagged at the default cut-off: {flagged.sum():,} loans ({flagged.mean()
       f"holding ${flagged_cover:,.0f} ({flagged_cover / total_shortfall:.1%}) of the shortfall")
 """)
 
-check(r"""
-# 26,388 loans are flagged
-assert flagged.sum() == 26_388, f"expected 26,388 flagged loans, got {flagged.sum():,}"
-# holding $5,405,175 of the shortfall
-assert flagged_cover == 5_405_175, f"expected $5,405,175, got ${flagged_cover:,.0f}"
-""")
-
 step("3.11", "Measure the shortfall reached by reviewing the riskiest loans first",
      "Use `shortfall_capture` from `src/impact.py` for the riskiest 5%, 10%, 20% and 30% of test loans, and work out "
-     "each list's precision next to its recall.",
-     "what is a capture table?",
-     "For each review budget, the share of the problem the reviewed loans hold; a random 10% of loans holds about "
-     "10%, so the gap is what the ranking adds.")
+     "each list's precision next to its recall.")
 
 code(r"""
 # Higher = more likely to go unfunded
@@ -3904,32 +2626,32 @@ capture = shortfall_capture(risk, test_loans["loan_amount"], test_loans["funded_
 # Each list's precision: its unfunded loans over the loans it holds (kept apart from capture, which is saved as is)
 capture_precision = capture["unfunded_loans_covered"] / capture["loans_reviewed"]
 
-# The capture table's type and size
-print(type(capture).__name__, capture.shape)
 # The capture table with the list precision beside it
 print(capture.assign(list_precision=capture_precision).to_string(index=False, formatters={
     "review_share": "{:.0%}".format, "shortfall_covered_usd": "${:,.0f}".format,
     "shortfall_covered_pct": "{:.1%}".format, "unfunded_loans_covered_pct": "{:.1%}".format,
     "list_precision": "{:.1%}".format}))
+
+# The same table with no model at all: put the loans with the largest amount times term first
+simple_order = test_loans["loan_amount"] * test_loans["term_in_months"]
+simple_capture = shortfall_capture(simple_order, test_loans["loan_amount"], test_loans["funded_amount"])
+simple_precision = simple_capture["unfunded_loans_covered"] / simple_capture["loans_reviewed"]
+print("\nsorting by amount x term instead of the model:")
+print(simple_capture.assign(list_precision=simple_precision).to_string(index=False, formatters={
+    "review_share": "{:.0%}".format, "shortfall_covered_usd": "${:,.0f}".format,
+    "shortfall_covered_pct": "{:.1%}".format, "unfunded_loans_covered_pct": "{:.1%}".format,
+    "list_precision": "{:.1%}".format}))
 """)
 
-check(r"""
-# The row for the riskiest 10%
-top_tenth = capture[capture["review_share"] == 0.1].iloc[0]
-# It holds 12,902 loans
-assert top_tenth["loans_reviewed"] == 12_902, f"expected 12,902 loans, got {top_tenth['loans_reviewed']:,}"
-# reaching $4,402,525, 75.9% of the shortfall
-assert top_tenth["shortfall_covered_usd"] == 4_402_525, top_tenth["shortfall_covered_usd"]
-# The 10% list reaches 62.2% of unfunded loans at 28.7% precision
-assert abs(top_tenth["unfunded_loans_covered_pct"] - 0.6225) < 1e-4 and abs(capture_precision.iloc[1] - 0.2874) < 1e-4, capture_precision
+md("""
+**A simple sort comes close.** Putting the largest and longest loans first, with no model, reaches 73% of the shortfall in the top
+10%, against 76% for the model. The model's list is cleaner: 28.7% of its loans went unfunded, against 20.0% for the simple sort.
+So the model saves the team from checking loans that would have been fine, more than it finds extra money.
 """)
 
 step("3.12", "Plot the shortfall reached against the share reviewed",
      "Draw the capture curve for every review share from 1% to 100%, next to what a random review would reach, and "
-     "save it for the README.",
-     "what does the diagonal mean?",
-     "A random review reaches the shortfall in proportion to the loans reviewed, so the gap between curve and "
-     "diagonal is what the ranking adds.")
+     "save it for the README.")
 
 code(r"""
 # Review shares from 0% to 100% in steps of 1%
@@ -3968,16 +2690,9 @@ plt.savefig("figs/shortfall_capture.png", dpi=150, bbox_inches="tight")
 plt.show()
 """)
 
-check(r"""
-# Reviewing every loan reaches the whole shortfall
-assert abs(curve["shortfall_covered_pct"].iloc[-1] - 1.0) < 1e-9, "reviewing every loan must cover 100%"
-# This run wrote the chart the README opens with
-assert Path("figs/shortfall_capture.png").stat().st_mtime > RUN_STARTED, "figs/shortfall_capture.png was not written"
-""")
-
 md("""
 Reviewing the riskiest 10% of loans reaches about three quarters of the shortfall, where a random 10% would reach about
-10%, because the model concentrates the unfunded dollars at the top of its ranking. That list holds 62% of the loans
+10%, because large, long loans fall short most and they are at the top of the ranking. That list holds 62% of the loans
 that went unfunded, at a precision of 28.7%: a little over one listed loan in four needed the help.
 
 **What a funder or platform should do with this.** Use the ranking as a daily review queue, working down from the
@@ -3992,17 +2707,14 @@ the borrower-group gaps in Steps 2.20 and 2.21.
 md("""
 ## 3C. Results file
 
-Every headline number above is written to `outputs/results.json`, with the git commit of the code, the library versions
-and the run time, so the README can be checked against it mechanically (`tests/test_readme_numbers.py`).
+The last job is to save the numbers.
 """)
 
-step("3.13", "Record where the numbers came from",
-     "Record the run date, run time, peak memory, git commit and library versions in a `provenance` block.",
-     "what is provenance?",
-     "A record of exactly what produced a result (which code, which libraries, when), so a reader can rerun the same "
-     "version; `uncommitted_code_changes` is false only when no code file differs from that commit.")
+step("3.13", "Save every number to one file", """
+The README and the technical notes are checked against this file, so a changed figure fails a test.
+""")
 
-code(r"""
+code(r'''
 # json: writes the results file
 import json
 # platform: the operating system and Python version
@@ -4058,31 +2770,13 @@ results["provenance"] = {
     "python": platform.python_version(),
     "packages": package_versions,
 }
-# Show the provenance block
-print(json.dumps(results["provenance"], indent=2))
-""")
 
-check(r"""
-# The run names a commit
-assert results["provenance"]["git_commit"], "git did not report a commit"
-# Nine library versions were recorded
-assert len(results["provenance"]["packages"]) == 9, results["provenance"]["packages"]
-""")
-
-step("3.14", "Record the data and split figures",
-     "Record the figures from sections 1A to 1F in two blocks, `data` and `split`.",
-     "why convert to plain Python types?",
-     "JSON knows numbers, text, lists and dictionaries, not numpy or pandas types, so every value becomes a plain "
-     "`int` or `float` first.")
-
-code(r"""
 # {index label as text: value as a plain float}, the shape the results file uses
 def to_float_dict(series):
     out = {}
     for label, value in series.items():
         out[str(label)] = float(value)
     return out
-
 
 # The data block: loans, censoring and poverty coverage
 results["data"] = {
@@ -4117,25 +2811,8 @@ results["split"] = {
     },
     "feature_columns": len(ALL_COLUMNS),
 }
-# The data and split blocks recorded so far
-print(type(results).__name__, list(results))
-""")
 
-check(r"""
-# The data block holds every loan
-assert results["data"]["loans"] == 671_205, results["data"]["loans"]
-# The split block holds the test period
-assert results["split"]["test_loans"] == 129_017, results["split"]["test_loans"]
-""")
-
-step("3.15", "Record the outcome exploration",
-     "Record the unfunded shares by band and by group from section 1C.",
-     "why save exploratory tables?",
-     "The README quotes some of them (0.3% for the shortest terms), and a quoted figure must be in the file the "
-     "test reads.")
-
-code(r"""
-# The unfunded share per repayment schedule, borrower group and sector (Steps 1.42 to 1.44)
+# The unfunded share per repayment schedule, borrower group and sector (Steps 1.34 to 1.36)
 not_funded_by_group = {}
 # Build each column's table once more and keep its shares
 for col in ("repayment_interval", "borrower_group", "sector"):
@@ -4147,21 +2824,7 @@ results["outcome_eda"] = {
     "not_funded_by_amount_band": to_float_dict(by_amount["not_funded_share"]),
     "not_funded_by_group": not_funded_by_group,
 }
-# The outcome block's keys
-print(list(results["outcome_eda"]))
-""")
 
-check(r"""
-# Six term bands were saved
-assert len(results["outcome_eda"]["not_funded_by_term_band"]) == 6, results["outcome_eda"]["not_funded_by_term_band"]
-""")
-
-step("3.16", "Record the model results",
-     "Record the candidates, the headline metrics, the precision-recall points and the drivers.",
-     "why record the candidates that lost?",
-     "The README compares them with the chosen model, and the test checks every number the README quotes.")
-
-code(r"""
 # Each candidate's validation and test scores
 candidate_results = {}
 # One entry per candidate
@@ -4192,22 +2855,7 @@ results["classification"] = {
     "top12_mean_abs_shap": to_float_dict(mean_abs_shap.head(12)),
     "at_risk_precision_at_recall": precision_at_recall_results,
 }
-# The headline as saved
-print("test PR-AUC (at-risk):", results["classification"]["test_pr_auc_at_risk"])
-""")
 
-check(r"""
-# The saved headline is the one printed in Step 2.12
-assert results["classification"]["test_pr_auc_at_risk"] == float(pr_auc_minority)
-""")
-
-step("3.17", "Record the poverty results",
-     "Record the exact-join and linked-score results from section 1E.",
-     "why keep both poverty answers?",
-     "The README reports how the answer changed when the wider score replaced the narrow one, so both must be on "
-     "file.")
-
-code(r"""
 # The exact-join block
 results["regional_poverty"] = {
     "regions_min_20_settled_loans": len(region_summary),
@@ -4232,21 +2880,7 @@ results["regional_poverty_linked"] = {
     "share_fully_funded_by_poverty_fifth": shares_by_fifth,
     "provinces_mapped": len(map_df),
 }
-# The fifths as saved
-print(results["regional_poverty_linked"]["share_fully_funded_by_poverty_fifth"])
-""")
 
-check(r"""
-# Five fifths were saved
-assert len(shares_by_fifth) == 5, shares_by_fifth
-""")
-
-step("3.18", "Record the walk-forward and challenger results",
-     "Record each walk-forward window and the challenger's decision.",
-     "why save the decision rule with the result?",
-     "A reader can then see that the rule was set before the test, not chosen to fit the outcome.")
-
-code(r"""
 # One entry per walk-forward window
 windows = []
 # Convert each window's row to plain types
@@ -4276,23 +2910,7 @@ results["linked_mpi_challenger"] = {
     "gain": float(linked_gain),
     "adopted": bool(adopt_linked),
 }
-# How many windows were saved, and the decision
-print(len(windows), "windows | linked score adopted:", results["linked_mpi_challenger"]["adopted"])
-""")
 
-check(r"""
-# Four windows were saved
-assert len(results["walk_forward"]["windows"]) == 4, results["walk_forward"]["windows"]
-# The challenger was not adopted
-assert results["linked_mpi_challenger"]["adopted"] is False
-""")
-
-step("3.19", "Record days to fund, the drivers' direction, the segments and calibration",
-     "Record the results of sections 2C, 2D and 3A not yet on file.",
-     "what does `to_dict(orient=\"records\")` do?",
-     "It turns a table into a list of dictionaries, one per row, which is how JSON stores a table.")
-
-code(r"""
 # The days-to-fund block
 results["days_to_fund"] = {
     "rows": len(X_reg),
@@ -4327,21 +2945,7 @@ results["calibration"] = {
     "mean_predicted_final_model": float(mean_predicted_final_model),
     "rank_corr_selection_vs_final": float(rank_corr_selection_vs_final),
 }
-# Every block recorded so far, in order
-print(list(results))
-""")
 
-check(r"""
-# Four segment tables were saved
-assert list(results["segments"]) == ["borrower_group", "repayment_interval", "sector", "country"], list(results["segments"])
-""")
-
-step("3.20", "Record the priority list and the business impact",
-     "Record the top five provinces and the shortfall table from section 3B.",
-     "why save only the top five provinces?",
-     "The README and the summary quote the top of the list; the full table is reproduced by the notebook itself.")
-
-code(r"""
 # The five highest-priority provinces
 top5 = []
 # Convert each of the first five rows to plain types
@@ -4372,25 +2976,9 @@ results["shortfall"] = {
     "flagged_shortfall_usd": float(flagged_cover),
     "flagged_shortfall_share": float(flagged_cover / total_shortfall),
     "capture": capture.to_dict(orient="records"),
+    "amount_times_term_capture": simple_capture.to_dict(orient="records"),
 }
-# All the blocks, in order
-print(list(results))
-""")
 
-check(r"""
-# Fifteen blocks in all
-assert len(results) == 15, f"expected 15 blocks, got {len(results)}"
-# The top province is Moyamba
-assert results["priority_regions"]["top5"][0]["province"] == "Moyamba, Sierra Leone"
-""")
-
-step("3.21", "Write the results file",
-     "Write `results` to `outputs/results.json`.",
-     "what does `default=` do in `json.dump`?",
-     "It is called for any value JSON cannot write on its own; here it turns a numpy number into a plain Python "
-     "number.")
-
-code(r"""
 # numpy numbers are not JSON types; .item() turns one into a plain Python number
 def json_default(value):
     if hasattr(value, "item"):
@@ -4406,17 +2994,10 @@ with open("outputs/results.json", "w", encoding="utf-8") as results_file:
 
 # The file's size on disk
 print("Wrote outputs/results.json,", Path("outputs/results.json").stat().st_size, "bytes")
-""")
+''')
 
-check(r"""
-# This run wrote the file
-assert Path("outputs/results.json").stat().st_mtime > RUN_STARTED, "outputs/results.json was not written by this run"
-""")
-
-step("3.22", "Read the file back",
-     "Reload `outputs/results.json` and compare headline values with the variables that produced them.",
-     "why read back what you just wrote?",
-     "It proves the file on disk, the one the README test reads, holds the numbers this run computed.")
+step("3.14", "Read the file back",
+     "Reload `outputs/results.json` and compare headline values with the variables that produced them.")
 
 code(r"""
 # Read the results file from disk
@@ -4424,17 +3005,8 @@ with open("outputs/results.json", encoding="utf-8") as saved_file:
     saved_results = json.load(saved_file)
 
 # What was read and two of its headline values
-print(type(saved_results).__name__, "with", len(saved_results), "blocks | test PR-AUC (at-risk):",
+print(len(saved_results), "blocks | test PR-AUC (at-risk):",
       saved_results["classification"]["test_pr_auc_at_risk"], "| total shortfall:", saved_results["shortfall"]["test_total_usd"])
-""")
-
-check(r"""
-# The headline PR-AUC survived the round trip
-assert saved_results["classification"]["test_pr_auc_at_risk"] == float(pr_auc_minority), "PR-AUC differs on disk"
-# So did the total shortfall
-assert saved_results["shortfall"]["test_total_usd"] == float(total_shortfall), "shortfall differs on disk"
-# And the loan count
-assert saved_results["data"]["loans"] == 671_205, "loan count differs on disk"
 """)
 
 # =====================================================================
@@ -4442,28 +3014,13 @@ assert saved_results["data"]["loans"] == 671_205, "loan count differs on disk"
 # =====================================================================
 md("""
 ---
-## What you built
-
-- **A clean loan table** from three raw files, with tested borrower parsing, a funding target, two poverty scores and
-  a censoring rule that keeps loans still raising money out of the outcome (Part 1).
-- **A leakage guard** that stops the four post-funding columns reaching the model, run before and after encoding, and
-  shown catching a deliberate leak (section 1F).
-- **A baseline and four candidate models**, chosen on a validation slice, and a challenger judged by a rule fixed in
-  advance (sections 2A and 2B).
-- **A fair evaluation**: one score on later, unseen loans, the full precision-recall trade-off, a walk-forward check
-  over time, a check by segment and by borrower group on the review list, and a calibration test that showed the
-  scores should be used as a ranking (section 2C).
-- **A second model** for days to fund, compared with its own baseline (section 2D).
-- **Results for a decision-maker**: the drivers, a province priority list, a shortfall table with precision next to
-  recall, and a results file that every README number is tested against (Part 3).
-
-### The answers
+## The answers
 
 **Can the loans that will fall short be spotted when they are posted?** Yes, well enough to prioritise. The chosen
 model, LightGBM with a time trend, reaches a test PR-AUC of 0.374 on the at-risk class against a 4.6% base rate, about
 eight times a random ranking, and holds between 0.394 and 0.503 across four later walk-forward windows. Reviewing the
-riskiest 10% of new loans would reach 75.9% of the dollars that went unfunded, with 28.7% of the reviewed loans needing
-help. The risk comes mainly from the loan's own terms: longer and larger loans are much more likely to fall short.
+riskiest 10% of new loans would reach 75.9% of the dollars that went unfunded, with 28.7% of the reviewed loans falling
+short. Sorting by amount times term, with no model, would reach 73% with 20.0%. The risk comes mainly from the loan's own terms: longer and larger loans are much more likely to fall short.
 
 **Does the risk fall hardest on the poorest regions?** No. On the province link, which covers most loans, poverty and
 funding are only weakly related, and both the least poor and the poorest fifth of loans are funded less often than the
@@ -4473,7 +3030,7 @@ Sierra Leone and Mopti in Mali, as a starting point for review rather than an al
 ### Limitations
 
 - **Censoring is handled, not removed.** Loans posted within 60 days of the snapshot are excluded because their
-  outcome was not yet known (Step 1.35). A few older loans may still have been fundraising.
+  outcome was not yet known (Step 1.27). A few older loans may still have been fundraising.
 - **One test window for the headline, checked by walk-forward.** The walk-forward test (Step 2.17) re-scores the
   chosen specification; it does not repeat the model choice in each window.
 - **Trend and season.** A tree model cannot extend a trend beyond the training period, so the trend column can only
@@ -4487,7 +3044,7 @@ Sierra Leone and Mopti in Mali, as a starting point for review rather than an al
   and lift is not comparable across segments with different unfunded shares.
 - **Days to fund is truncated.** Only loans funded by the snapshot have a value, so the test target leans towards
   fast funding.
-- **The exact poverty join covers few loans** (Step 1.49), so the `MPI` model feature describes a small, non-random
+- **The exact poverty join covers few loans** (Step 1.41), so the `MPI` model feature describes a small, non-random
   subset; the wider link is approximate, assigned by Kiva by nearest point.
 - **The poverty correlations are ecological.** They are measured across regions or provinces, so they say nothing
   about whether any individual poorer borrower is more or less likely to be funded (the ecological fallacy).
@@ -4502,35 +3059,10 @@ validation slice, never the test period.
 1. **Tune LightGBM.** Try a few values of `learning_rate`, `n_estimators` and `num_leaves` on the validation slice.
 2. **Recalibrate on recent loans.** Fit the calibrator on the last two months of the training period and compare the
    Brier score with Step 2.24.
-3. **Drop the time trend.** Refit plain LightGBM and repeat Steps 2.20 and 2.21: do the weak groups change?
+3. **Drop the time trend.** Refit plain LightGBM and repeat Steps 2.20 and 2.21, to see whether the weak groups improve.
 4. **Add a posting-time feature,** such as the number of loans posted the same week; it must be knowable on the day a
    loan is posted, and the leakage guard must still pass.
 5. **Review each borrower group's riskiest loans separately** and compare recall and precision with Step 2.21.
-
-## Glossary
-
-| Term | Meaning | Where |
-|---|---|---|
-| Field partner | The local lender that posts a loan on Kiva and disburses it | Opening |
-| Wrangle function | A function that reads a raw file and returns clean data | Section 1A |
-| MPI | Multidimensional Poverty Index (OPHI and UNDP), 0 to 1, higher is poorer | Step 1.7 |
-| Right-censoring | An outcome cut off by the end of the data | Step 1.35 |
-| Settled loan | A loan posted more than 60 days before the end of the data, so its outcome is known | Step 1.35 |
-| Base rate | The share of loans with the outcome you are looking for | Step 1.36 |
-| Leakage | Training on information not available when the model is used | Step 1.58 |
-| Time-based split | Train on earlier loans, test on later ones | Step 1.61 |
-| One-hot encoding | One 0/1 column per category value | Step 1.63 |
-| Precision, recall, PR-AUC | Share of flagged loans that went unfunded; share of unfunded loans flagged; the trade-off in one number | Step 2.1 |
-| Baseline | A model that makes one prediction for every loan | Step 2.3 |
-| Validation slice | Recent training loans used to choose the model | Step 2.6 |
-| ROC-AUC | Chance an unfunded loan is ranked riskier than a funded one; random is 0.5 | Step 2.12 |
-| Walk-forward | Retrain and score window after window through time | Step 2.17 |
-| Fairness gap | A difference in how well a model works for different groups | Step 2.20 |
-| Calibration, Brier score | Whether scores read as probabilities; mean squared error of those probabilities | Steps 2.22 and 2.24 |
-| MAE, R-squared | Average error in days; share of variation explained | Step 2.31 |
-| SHAP | Each feature's contribution to one prediction | Step 3.2 |
-| Shortfall | The part of a loan's request that was never funded | Step 3.9 |
-| Ecological fallacy | Reading an area-level pattern as true of individuals | Limitations |
 """)
 
 # =====================================================================

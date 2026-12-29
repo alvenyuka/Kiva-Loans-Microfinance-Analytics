@@ -25,9 +25,9 @@ Kiva-Loans-Microfinance-Analytics/
 ├── tests/
 │   ├── test_features.py                      # leakage guard, target, gender parsing; no dataset needed
 │   ├── test_impact.py                        # shortfall arithmetic behind the business-impact table
-│   └── test_readme_numbers.py                # every README number appears in outputs/results.json
+│   └── test_readme_numbers.py                # numbers in the technical notes and README against the results
 ├── figs/
-│   ├── geo_funding_vs_poverty.png            # Step 1.57 province map
+│   ├── geo_funding_vs_poverty.png            # Step 1.49 province map
 │   ├── pr_curve.png                          # Step 2.15 precision-recall curve, at-risk class
 │   ├── shap_summary.png                      # Step 3.4 SHAP summary plot
 │   ├── shap_beeswarm.png                     # Step 3.5 SHAP direction
@@ -46,18 +46,17 @@ Kiva-Loans-Microfinance-Analytics/
 
 The notebook is generated: `build_notebook.py` writes it, so edit the builder, run
 `python build_notebook.py`, then execute the notebook end to end so the outputs,
-figures and results file match the code. It is a guided build in three parts:
+figures and results file match the code. It has three parts:
 **1. Prepare Data** (1A import with a `wrangle` function per CSV file, 1B to 1E
 exploration of the loans, the outcome, the text and poverty by place, 1F the
 leakage guard and the date split), **2. Build Model** (2A baseline, 2B iterate on a
 validation slice, 2C evaluate once on the test period, then over time, by segment,
 by borrower group on the review list and for calibration, 2D a second model for days
 to fund) and **3. Communicate Results** (3A SHAP drivers, 3B the province priority
-list and business impact, 3C the results file), closing with what was built, the
-answers, limitations, next steps and a glossary. Each numbered step has one
-instruction, a one-line Concept, one small code cell with a comment above each
-statement, printed output, and a "Check your work" cell whose assertions stop the
-run at the step that went wrong.
+list and business impact, 3C the results file), closing with the
+answers, limitations and next steps. Each numbered step has one
+instruction, a small code cell and its printed output. The notebook opens by inspecting the raw
+files and cleaning them, with a table of what was found, what was done about it and why.
 
 The logic the conclusions rest on lives in `src/features.py` and
 `src/impact.py`, so the notebook and the test suite exercise the same code rather
@@ -115,7 +114,7 @@ https://www.kaggle.com/datasets/kiva/data-science-for-good-kiva-crowdfunding
 - **Text mining (section 1D):** TF-IDF (30 terms, 1-2 grams, `min_df=50`) on the free-text
   `use` field shows the common vocabulary. This exploratory vocabulary is fitted on
   all loans and is not a model input; the model's term-presence flags are refitted
-  on training loans only (Step 1.63). Per-sector vocabulary is coherent and
+  on training loans only (Step 1.55). Per-sector vocabulary is coherent and
   non-degenerate (Agriculture -> farm/fertilizer/seeds,
   Food -> fish/rice/ingredients, Personal Use -> drinking/filter/solar/water).
 - **Geospatial + MPI join (section 1E):** each loan's `country` + `region` is joined
@@ -129,13 +128,13 @@ https://www.kaggle.com/datasets/kiva/data-science-for-good-kiva-crowdfunding
   the model uses, are kept. The same file stores some names mis-encoded upstream
   ("Maranhðo", "Rondðnia" for Maranhão and Rondônia); the file is valid UTF-8, so
   this is a defect in the source, and the names are printed as stored.
-- **Does funding risk fall hardest on the poorest regions? (Steps 5.3 and 5.4):** across the
+- **Does funding risk fall hardest on the poorest regions? (Steps 1.42 and 1.43):** across the
   75 regions with at least 20 settled loans and a known MPI (48,590 loans, 7.5% of
   settled loans), the correlation between MPI and the share of loans fully funded is
   0.303 (Pearson) and 0.375 (Spearman). Both are positive: in this matched subset,
   poorer regions were funded slightly more often, not less. The correlation is
   ecological, so it does not show that poorer borrowers are favoured.
-- **A wider test of question 2 (Steps 5.7 to 5.9):** loans name towns while the
+- **A wider test of question 2 (Steps 1.44 to 1.46):** loans name towns while the
   MPI is published by province, which is why the exact join reaches only 7.6%.
   Kiva's own link from loan regions to MPI provinces (`mpi_region` in
   `loan_themes_by_region.csv`, the most common link per loan region) gives 70.9% of
@@ -145,21 +144,21 @@ https://www.kaggle.com/datasets/kiva/data-science-for-good-kiva-crowdfunding
   fully funded is 92.1%, 97.1%, 96.2%, 95.8% and 93.0% from least to most poor:
   higher risk at both ends, not concentrated on the poorest. Kiva assigned the
   link by nearest point, so a few regions land in a neighbouring province.
-- **Censoring-aware target (Step 1.35):** the snapshot ends 2017-07-26 and Kiva
+- **Censoring-aware target (Step 1.27):** the snapshot ends 2017-07-26 and Kiva
   loans fundraise for weeks, so a loan posted near that date with no `funded_time`
   is "not funded yet", not "not funded". The notebook prints the funded rate by
   posting age: 93.5% for loans posted more than 90 days before the snapshot, 89.3% at
   46 to 60 days, 74.0% at 31 to 45 days, 34.8% at 15 to 21 days and 16.4% in the
   final week. Loans posted within 60 days of the snapshot (26,122, or 3.9%) are
   excluded, leaving 645,083 loans with a settled outcome, 6.4% of them not funded.
-- **Feature engineering with an explicit leakage check (Steps 1.58 to 1.60):** `funded_time`,
-  `disbursed_time`, `lender_count`, and `funded_amount` are excluded because they are
-  consequences of a loan being funded, not knowable at posting time. The guard runs
+- **Feature engineering with an explicit leakage check (Steps 1.50 to 1.52):** `funded_time`,
+  `disbursed_time`, `lender_count`, and `funded_amount` are excluded because they can
+  be filled in after posting and give away the result. The guard runs
   before and after one-hot encoding. The model matrix has 306 columns: posting-time
   loan and borrower fields, the MPI join with an `MPI_missing` flag, TF-IDF
   term-presence flags, and `months_since_start`, a time-trend column (months since
   the first loan in the data) used only by the time-trend candidate.
-- **Time-based split, preprocessing fitted on earlier loans (Steps 6.2 to 6.4):** the
+- **Time-based split, preprocessing fitted on earlier loans (Steps 1.53 to 1.57):** the
   earliest 80% of settled loans by posting date (516,066, up to 2016-10-27) form the
   training period and the most recent 20% (129,017) the test period. The training
   period is split again by date: a fit slice (412,853 loans, up to 2016-04-23) and a
@@ -179,7 +178,7 @@ https://www.kaggle.com/datasets/kiva/data-science-for-good-kiva-crowdfunding
   posting-time features, with the same date cut-off separating train and test, and is
   compared with a naive forecast that gives every test loan the training-period
   median.
-- **Outcome EDA (section 1C):** the settled-loan target is defined in `wrangle` (Step 1.18) and
+- **Outcome EDA (section 1C):** the settled-loan target is defined in `wrangle` (Step 1.14) and
   examined before any model. The unfunded share rises from 0.3% in the shortest-term
   sixth of loans (8 months or less) to 15.6% in the longest (over 18 months), and
   from 0.1% for loans of $225 or less to 14.6% above $1,250, against 6.4% overall.
@@ -319,7 +318,7 @@ could not be matched to a region-level MPI score, most likely because
 `kiva_loans.csv`'s free-text `region` field (entered inconsistently by field
 partners) doesn't standardize against the MPI lookup table's `region` field
 well enough for an exact string join. The results built on the exact join, the
-Step 1.51 correlation and the `MPI` feature in the section 2B model, describe only
+Step 1.43 correlation and the `MPI` feature in the section 2B model, describe only
 that small, non-random subset. Kiva's own region-to-province link raises coverage
 to 70.9% and is used to re-test question 2, to draw the section 1E map and to build
 the section 3B priority table; as a model input it was tested under a rule fixed
@@ -373,7 +372,7 @@ would leave the score looking perfectly reasonable:
 
 | What is tested | Why it can break silently |
 |---|---|
-| **The leakage guard** (`assert_no_leakage`) | `funded_time`, `disbursed_time`, `lender_count` and `funded_amount` all exist only because a loan was funded. A model using them to predict funding is reading the answer off the back of the card, and the symptom is a *better* PR-AUC, not an error. Each leaky column is tested individually, so a newly added one cannot pass by hiding behind one already caught, and suffixed derivatives like `lender_count_log` are caught too, since one-hot encoding and binning rename columns. The guard runs twice in the notebook, before and after encoding. |
+| **The leakage guard** (`assert_no_leakage`) | `funded_time`, `disbursed_time`, `lender_count` and `funded_amount` can all be filled in after a loan is posted. (`disbursed_time` is usually earlier, but a blank one nearly always means the loan fell short.) A model using them to predict funding is reading the answer off the back of the card, and the symptom is a *better* PR-AUC, not an error. Each leaky column is tested individually, so a newly added one cannot pass by hiding behind one already caught, and suffixed derivatives like `lender_count_log` are caught too, since one-hot encoding and binning rename columns. The guard runs twice in the notebook, before and after encoding. |
 | **The funding target** (`mark_fully_funded`) | One line, and every figure in the project hangs off it. The test that matters is the overfunded loan: Kiva loans occasionally close slightly above the amount requested, and an equality test rather than `>=` would label those as failures. |
 | **Borrower gender parsing** (`parse_gender_counts`) | `borrower_genders` is a comma-separated list because group loans are normal on Kiva, so the parsing has to count borrowers rather than rows. Missing values and unrecognised labels are counted as neither, not folded into one side, because the female share is a headline figure. A row that cannot be parsed gets `pct_female = NaN`, never 0, since 0 would assert an all-male loan and the model reads that column. |
 
@@ -391,8 +390,8 @@ tested: column selection, list concatenation for the model matrix, and
 `pd.get_dummies(columns=...)`.
 
 `tests/test_impact.py` checks the shortfall arithmetic behind the business-impact
-table, and `tests/test_readme_numbers.py` checks that every number quoted in the
-README appears in `outputs/results.json`, which the notebook writes at the end of
+table, and `tests/test_readme_numbers.py` checks every number quoted in
+`docs/TECHNICAL_NOTES.md`, and the README's headline figures, against `outputs/results.json`, which the notebook writes at the end of
 each run, so a stale README figure fails the build.
 
 Every test builds its own small frame or reads the committed results file, so CI

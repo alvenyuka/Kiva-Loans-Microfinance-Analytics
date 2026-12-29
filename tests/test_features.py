@@ -44,9 +44,9 @@ def test_the_four_known_leaky_columns_are_all_listed():
     has stopped watching that column. Verified by deleting `funded_time` and
     watching the parametrised test quietly stop covering it.
 
-    Each of these four exists only because a loan was funded:
+    Each of these four can be filled in after a loan is posted:
       funded_time      when it finished funding
-      disbursed_time   when the money went out
+      disbursed_time   when the money went out; a blank one nearly always means the loan fell short
       lender_count     how many people chipped in
       funded_amount    how much was raised, which is the target in disguise
     """
