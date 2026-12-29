@@ -45,9 +45,9 @@ The [notebook](https://nbviewer.org/github/alvenyuka/Kiva-Loans-Microfinance-Ana
 
 ## Choices I made
 
-- **Using only posting-day facts, not everything in the file.** Some columns, such as the number of lenders, are filled in after funding. Using them would be cheating.
-- **Keeping the model I chose first, not the one that won the final test.** Another version scored slightly higher on the test loans, but switching afterwards would be unfair.
-- **Giving a ranked list, not a percentage chance.** The order is useful, but the raw scores are too high to read as real chances.
+- **The model sees only what is known on posting day, not everything in the file.** Some columns, such as the number of lenders, are filled in later. Using them would be cheating.
+- **I kept the model I chose first instead of the one that won the final test.** Another version scored slightly higher there, but switching after seeing the answer would be unfair.
+- **The team gets a ranked list rather than a percentage chance.** The order is useful, but the raw scores are too high to read as real chances.
 
 ## Limits
 
