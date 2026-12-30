@@ -21,7 +21,7 @@ def funding_shortfall(loan_amount, funded_amount):
 def shortfall_capture(risk, loan_amount, funded_amount, review_shares=REVIEW_SHARES):
     """One row per review share: review the riskiest loans first, report what they cover.
 
-    risk is higher for loans more likely to go unfunded (for example 1 - predicted funding probability).
+    risk is any number that is higher for loans to check first.
     """
     risk = np.asarray(risk, float)
     shortfall = funding_shortfall(loan_amount, funded_amount)

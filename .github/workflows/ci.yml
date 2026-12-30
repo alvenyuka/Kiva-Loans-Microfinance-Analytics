@@ -24,12 +24,7 @@ jobs:
           cache: pip
           cache-dependency-path: requirements-test.txt
 
-      # The Kiva CSVs are gitignored (kiva_loans.csv alone is ~196MB), so CI
-      # cannot run the analysis. What it can do is guard the leakage check, the
-      # funding target and the gender parsing, none of which need the dataset.
-      # The leakage guard is the reason this workflow exists: a leaked column
-      # raises the model's score rather than breaking it, so it passes every
-      # check except this one.
+      # The data is too large for GitHub, so CI runs only the tests that don't need it.
       # requirements-test.txt pins the versions of the recorded run, so a new
       # numpy or pandas release cannot change the result of this job on its own.
       - name: Install dependencies
