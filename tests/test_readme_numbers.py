@@ -23,9 +23,11 @@ FIXED = {
     "30",                      # words kept from the descriptions
     "0.5",                     # the usual cut-off
     "0.005",                   # the gain I required before switching the poverty score
+    "0.004",                   # the gap the previous version chose its model by, 0.4902 against 0.4860
     "0.01",                    # rounded down from the range of the single fits
     "95%", "200",              # the repeated draws of the test weeks
     "90",                      # days, for the check without the newest test loans
+    "2019",                    # the year of Kiva's FAQ
     "0.374", "76%",            # what the previous version reported, quoted as history
     "1,100",                   # checked in test_time_saved
 }
@@ -170,7 +172,7 @@ def test_poverty_sentences():
 def test_weak_spots_are_disclosed():
     men = RESULTS["borrower_groups"]["all male"]["short_loans_found"]
     women = RESULTS["borrower_groups"]["all female"]["short_loans_found"]
-    assert f"The list finds {men:.0%} of men's loans that fell short, but only {women:.0%} of women's." in README
+    assert f"The plain list finds {men:.0%} of men's loans that fell short, but only {women:.0%} of women's." in README
     average_score = RESULTS["calibration"]["mean_score_final_model"]
     fell_short = RESULTS["split"]["fell_short_share"]["test"]
     assert f"The scores average {average_score:.1%} when {fell_short:.1%} of loans fell short." in README
@@ -205,12 +207,14 @@ def test_list_table():
 
 def test_split_table():
     split = RESULTS["split"]
+    rows = {}
+    for line in NOTES.splitlines():
+        rows[line.split("|")[1].strip() if line.startswith("|") else line] = line
+    for part in ("fit", "validation", "train", "test"):
+        assert f"| {split[part + '_loans']:,} |" in rows[part.capitalize()]
     for part in ("fit", "validation", "test"):
-        for line in NOTES.splitlines():
-            if line.startswith(f"| {part.capitalize()} |"):
-                assert f"| {split[part + '_loans']:,} |" in line
-                assert line.endswith(f"| {split['fell_short_share'][part]:.1%} |")
-    assert f"| Train | {split['train_loans']:,} |" in NOTES
+        assert rows[part.capitalize()].endswith(f"| {split['fell_short_share'][part]:.1%} |")
+    assert "6.7% fell short" in PRINTED and rows["Train"].endswith("| 6.7% |")
 
 
 def test_gain_sentences():
@@ -242,15 +246,39 @@ def test_single_sentences_in_the_notes():
             f"{days['typical_days']:.1f} days is wrong by {days['error_simple']:.2f}.") in NOTES
 
 
+def test_validation_money_and_the_other_model():
+    money = RESULTS["shortfall"]["validation_money_at_10pct"]
+    assert (f"in the top 10%: {money['model x amount']:.1%}, against {money['model']:.1%} for the plain model and "
+            f"{money['simple sort']:.1%} for the simple sort.") in NOTES
+    reached = RESULTS["models"]["money_reached_at_10pct"]
+    assert (f"reaches {reached['LightGBM + time trend']:.1%} of the missing money in the top 10% of the test, "
+            f"against {reached['LightGBM']:.1%} for the chosen one.") in NOTES
+    older = RESULTS["shortfall"]["other_ways"]["model"]["older_than_90_money"]
+    assert f"to {RESULTS['shortfall']['pr_auc_older_than_90_days']:.3f} and the plain model reaches {older:.1%}" in NOTES
+
+
 def test_main_figures_in_the_notebook_text():
     text = ""
     for cell in NOTEBOOK["cells"]:
         if cell["cell_type"] == "markdown":
             text = text + " ".join("".join(cell["source"]).split()) + "\n"
+    shortfall = RESULTS["shortfall"]
+    money, ways = shortfall["validation_money_at_10pct"], shortfall["other_ways"]
+    ranges = shortfall["gain_over_simple_sort_95pct"]
+    plain_gain, weighted_gain = ranges["money"], ranges["money, model x amount"]
+    assert f"({money['model x amount']:.1%} against {money['model']:.1%})" in text
+    assert f"({plain_gain['low'] * 100:+.1f} to {plain_gain['high'] * 100:+.1f} points)" in text
+    assert f"({weighted_gain['low'] * 100:+.1f} to {weighted_gain['high'] * 100:+.1f} points)" in text
+    assert (f"{ways['model x amount']['weekly_money']:.1%} of the money for the weighted list, "
+            f"{ways['model']['weekly_money']:.1%} for the plain model and "
+            f"{ways['simple sort']['weekly_money']:.1%} for the simple sort.") in text
     plain, weighted, simple = list_row("model", 0.1), list_row("model_times_amount", 0.1), list_row("amount_times_term", 0.1)
     assert (f"reaches {plain['shortfall_covered_pct']:.0%} of the missing money with the plain model and "
             f"{weighted['shortfall_covered_pct']:.0%} with the weighted one. The simple sort reaches "
             f"{simple['shortfall_covered_pct']:.0%}.") in text
+    assert (f"hold {plain['shortfall_covered_pct']:.0%} of all the money that borrowers failed to raise. Multiplying the score "
+            f"by the loan amount lifts that to {weighted['shortfall_covered_pct']:.0%}. Sorting by size and length, with no "
+            f"model, gets {simple['shortfall_covered_pct']:.0%}.") in text
     chosen_score = RESULTS["models"]["candidates"][RESULTS["models"]["chosen"]]["test_pr_auc"]
     assert f"My choice scores {chosen_score:.3f}," in text
     men, women = RESULTS["borrower_groups"]["all male"], RESULTS["borrower_groups"]["all female"]

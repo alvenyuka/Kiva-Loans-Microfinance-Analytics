@@ -1,59 +1,54 @@
 # Kiva Microloan Funding Risk
 
-Some small loans posted on Kiva never raise the full amount. This project predicts which ones, on the day they are posted, using 671,205 past loans.
+People lend a few dollars each on Kiva to fund small loans around the world, and some of those loans never raise the full amount. I built a list that ranks new loans by that risk on the day they are posted.
 
 [![tests](https://github.com/alvenyuka/Kiva-Loans-Microfinance-Analytics/actions/workflows/ci.yml/badge.svg)](https://github.com/alvenyuka/Kiva-Loans-Microfinance-Analytics/actions/workflows/ci.yml)
 
-![Line chart: reviewing the riskiest 10% of loans reaches 76% of the missing money, and the riskiest 20% reaches 93%](figs/shortfall_capture.png)
+![Line chart: checking 10% of loans reaches 75% of the missing money with the model, 84% when its score is multiplied by the loan amount, and 73% with a simple sort](figs/shortfall_capture.png)
 
-## The problem
+In a test on 129,017 later loans, checking the riskiest 10% reached **75% of the missing money**. Multiplying the risk score by the loan amount raised that to **84%**: $4,849,250 out of $5,797,550.
 
-Kiva is a website where ordinary people lend a few dollars each to small borrowers around the world. A farmer might ask for money to buy seed. A local partner usually pays the farmer first, and Kiva's lenders then pay the partner back. If too few people chip in, the partner is left with less money to lend to the next farmer.
+The [notebook](https://nbviewer.org/github/alvenyuka/Kiva-Loans-Microfinance-Analytics/blob/main/Kiva_Loans_Microfinance_Analytics.ipynb) shows every step with its output.
 
-Kiva's team could help by featuring a loan or finding matching funds, but not for every loan. This project tells them which ones to look at first.
+## Could a spreadsheet do this?
 
-## What I found
+Partly. Longer and larger loans fall short more often, so I also tried sorting by amount times months, with no model at all.
 
-I trained on older loans and tested on the 129,017 most recent ones. Only 4.6% of those missed their target.
-
-**1. If the team checks only the riskiest 10% of loans, how much of the missing money is there?** Most of it. Those loans hold 76% of the money borrowers failed to raise: $4,402,525 out of $5,797,550. Checking the same number at random would reach about 10%. Simply putting the largest and longest loans first reaches 73%, but only 20.0% of those loans went unfunded, against 28.7% on the model's list.
-
-**2. Is every loan on the list really in trouble?** No. In that riskiest 10%, 28.7% went unfunded. The rest were funded anyway, so the list says where to look, not what will happen.
-
-**3. What makes a loan risky?** Mostly its length and its size. Among the shortest loans, 0.3% went unfunded. Among the longest, 15.6% did.
-
-**4. Are the poorest regions funded least?** Not only them. Both the poorest fifth (93.0% funded) and the least poor fifth (92.1%) did worse than the regions in between (95.8% to 97.1%).
-
-| Loans checked, riskiest first | Share of the missing money reached | Checked loans that went unfunded |
+| Checking the top 10% of loans | Missing money reached | Loans on the list that fell short |
 |---|---:|---:|
-| 5% | 58% | 37.3% |
-| **10%** | **76%** | **28.7%** |
-| 20% | 93% | 19.7% |
+| Random order | about 10% | 4.6% |
+| Largest and longest first | 73% | 20.0% |
+| My model | 75% | 28.7% |
+| My model, times the loan amount | 84% | 27.8% |
 
-## How I built it
+The plain model does not clearly beat the simple sort on money. It does give a cleaner list: for the same 12,902 loans checked, about 1,100 more really needed help. To reach the most money, use the weighted version.
 
-1. I inspected the loans. None were repeated and none had an impossible amount, but about one in twelve had no region, and some regions were placed at the wrong point on the map.
-2. I cleaned them. I dropped the wrong map points, then matched the loans to a poverty index by region where one was given.
-3. I removed loans posted in the last 60 days of the data. Many were still raising money, so calling them failures would be wrong.
-4. I trained on the earliest 80% of loans and tested on the rest.
-5. I compared four models, from a simple formula that weighs each fact (logistic regression) to LightGBM, which combines many small decision trees, using a separate slice of the training loans.
-6. I ranked the test loans by risk and added up the missing money each slice of the list would reach.
+## Who is out of pocket?
 
-The [notebook](https://nbviewer.org/github/alvenyuka/Kiva-Loans-Microfinance-Analytics/blob/main/Kiva_Loans_Microfinance_Analytics.ipynb) shows each step with its output.
+You might expect it to be the borrower. The dates say otherwise. In 93% of loans the borrower was paid *before* the loan appeared on Kiva. A local partner, often a small lender, pays first and is refunded by Kiva's lenders. If a loan falls short, that partner is left carrying it.
 
-![Bar chart of what drives the prediction: loan length and loan amount matter most](figs/shap_summary.png)
+The real gap is probably larger than the missing money I count, which is only the part not raised. [Kiva's 2019 FAQ](https://www-0.kiva.org/blog/field-partner-updates-faq) says the rule until then was that a loan had to reach its full target, and that lenders on such loans get their money back if it does not.
+
+The exception is loans with no partner listed. They are only 2% of loans but hold 21% of the missing money (counting recent loans that were still open), and there the borrower may go without.
+
+## Which loans fall short?
+
+![Two bar charts: the share of loans that fell short rises from 0.3% to 15.6% with length, and from 0.1% to 14.6% with size](figs/term_and_amount.png)
+
+Being in a poor region is not the main pattern. Where a region has a poverty score, the poorest fifth of loans (93.0% funded) and the least poor fifth (92.1%) both did a little worse than the ones in between.
 
 ## Choices I made
 
-- **The model sees only what is known on posting day, not everything in the file.** Some columns, such as the number of lenders, are filled in later. Using them would be cheating.
-- **I kept the model I chose first instead of the one that won the final test.** Another version scored slightly higher there, but switching after seeing the answer would be unfair.
-- **The team gets a ranked list rather than a percentage chance.** The order is useful, but the raw scores are too high to read as real chances.
+- **I left out loans posted in the last 60 days instead of counting them as failures.** Many were still raising money.
+- **I tested on later loans, not a random sample.** I also left a 60-day gap before the test, because on that day nobody would know how the newest loans turned out.
+- **I averaged five fits rather than trusting one.** Shuffling the order of the columns moved one model's score by more than 0.01. The earlier version I published had picked its model by a gap of 0.004, so the figures here replace it.
 
 ## Limits
 
-- It shows patterns, not causes. Shortening a loan may not get it funded.
-- It ranks loans to men less well than loans to women. That needs checking before anyone relies on it.
-- The data ends on 26 Jul 2017, so today's Kiva may look different.
+- **It misses women's loans.** The plain list finds 73% of men's loans that fell short, but only 53% of women's. I did not check the weighted list this way. The model also uses gender to rank, so anyone using it should decide whether that is acceptable.
+- **The score is not a chance.** The scores average 16.9% when 4.6% of loans fell short. Use the order.
+- **The weighted list is a late idea.** I added it after seeing test results, so it needs a check on newer loans.
+- The data ends in July 2017 and shows patterns, not causes. A shorter loan might still not get funded.
 
 ## How to run it
 
@@ -61,16 +56,14 @@ Put the three CSV files from [Kaggle](https://www.kaggle.com/datasets/kiva/data-
 
 ```bash
 pip install -r requirements.txt
-python -m pytest           # runs the tests, no data needed
-python build_notebook.py   # writes the notebook, then open it and run all cells
+python -m pytest           # tests, no data needed
+python build_notebook.py   # writes the notebook; then open it and run all cells
 ```
 
-## Where things are
-
-Start with `Kiva_Loans_Microfinance_Analytics.ipynb`. The results are in `outputs/results.json`. For the model comparison, metrics and problems I fixed, see the [technical notes](docs/TECHNICAL_NOTES.md).
+Model scores, extra checks and the problems I ran into are in the [technical notes](docs/TECHNICAL_NOTES.md).
 
 ## License
 
-MIT, see [LICENSE](LICENSE). Data: Kiva, through Kaggle.
+MIT, see [LICENSE](LICENSE). Data: [Kiva, through Kaggle](https://www.kaggle.com/datasets/kiva/data-science-for-good-kiva-crowdfunding).
 
 Alven Yuka · [LinkedIn](https://www.linkedin.com/in/alven-yuka-610b78174/) · [Email](mailto:alvenyuka2@gmail.com)

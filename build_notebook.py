@@ -118,10 +118,11 @@ print("where they are:", loans.loc[no_partner, "country"].value_counts().head(2)
 md("""
 This changed how I see the problem. **In 93% of loans the borrower already had the money before the loan appeared on Kiva.** A local
 partner, such as a microfinance bank, pays the borrower first, and Kiva's lenders then refund the partner. When a loan falls short,
-the partner [covers the rest](https://www-0.kiva.org/blog/field-partner-updates-faq).
+that partner is left carrying it. The gap may be the whole loan: [Kiva's 2019 FAQ](https://www-0.kiva.org/blog/field-partner-updates-faq)
+says the rule until then was that a loan had to reach its full target, and that lenders on such loans get their money back if it does not.
 
-There is an exception. Loans with no partner listed are only 2% of all loans but hold 21% of the missing money. Nearly all are in Kenya
-and the United States. They look like loans made straight to the borrower, who may then go without. The file does not say so directly.
+There is an exception. Loans with no partner listed are only 2% of all loans but hold 21% of the missing money, counting recent
+loans that were still open. Nearly all are in Kenya and the United States. They look like loans made straight to the borrower, who may then go without. The file does not say so directly.
 
 Kiva also publishes a poverty score for each region (the Multidimensional Poverty Index: 0 to 1, higher is poorer), and a table that
 links loan regions to scored provinces.
@@ -422,7 +423,7 @@ LightGBM, which adds up many small decision trees, is clearly ahead. Telling it 
 without.
 
 Look at the single fits. The only thing I changed between them is the order of the columns, and with the date included the score moves
-by more than 0.01. An earlier version of this project trusted one fit, which could not separate the two. That is why I average five.
+by more than 0.01. An earlier version of this project trusted one fit and picked its model by a gap of only 0.004. That is why I average five.
 
 The poverty score in this model covers only 7.6% of loans. Would the wider one, through Kiva's link, help? I decided beforehand to
 switch only for a gain of at least 0.005.
@@ -618,11 +619,13 @@ print(f"\\naverage precision without loans under 91 days old: {older_average_pre
 """)
 
 md("""
-The plain model's gain in money could be zero (-1.4 to +6.5 points). Its cleaner list is a real gain, and so is the extra money from the
-weighted list (+9.6 to +13.0 points).
+The plain model's gain in money could be zero (-1.4 to +6.5 points). Its cleaner list held up in the draws, and so did the extra money
+from the weighted list (+9.6 to +13.0 points). The draws reuse the same trained model and the same seven months, so newer loans are
+still the real test.
 
 Week by week, all three lists do a little worse, and the order stays the same: 80.8% of the money for the weighted list, 72.3% for the
-plain model and 70.4% for the simple sort. Leaving out the newest loans raises the scores, so those loans were not flattering the model.
+plain model and 70.4% for the simple sort. Without the newest loans, both model lists reach slightly more money (76.8% and
+84.5%), so those loans were not flattering the model.
 
 Next, time: retrain before each of four later periods and score each one.
 """)
@@ -670,7 +673,7 @@ group_check.round(3)
 """)
 
 md("""
-Not equally. The list finds 73% of the men's loans that fell short, but only 53% of the women's. Loans to women rarely fall short, so
+Not equally, at least for the plain list, which is the one I checked. The list finds 73% of the men's loans that fell short, but only 53% of the women's. Loans to women rarely fall short, so
 they sit low on a shared list, and many of the few in trouble get missed. The model is also less good at ordering the men's loans
 among themselves (ROC-AUC 0.843 against 0.929 for women's).
 
