@@ -23,9 +23,10 @@ FIXED = {
     "30",                      # words kept from the descriptions
     "0.5",                     # the usual cut-off
     "0.005",                   # the gain I required before switching the poverty score
-    "0.95",                    # what a random list scores on the funded class, 1 minus 4.6%
-    "0.374", "76%", "0.357", "0.490",   # what earlier versions reported, quoted as history
-    "0.02",                    # the drop from adding the 60-day gap, from a separate experiment
+    "0.01",                    # rounded down from the range of the single fits
+    "95%", "200",              # the repeated draws of the test weeks
+    "90",                      # days, for the check without the newest test loans
+    "0.374", "76%",            # what the previous version reported, quoted as history
     "1,100",                   # checked in test_time_saved
 }
 
@@ -44,13 +45,15 @@ PRINTED = printed_by_the_notebook()
 
 def all_values(item):
     if isinstance(item, dict):
-        for value in item.values():
-            yield from all_values(value)
-    elif isinstance(item, list):
-        for value in item:
-            yield from all_values(value)
-    elif isinstance(item, (int, float)) and not isinstance(item, bool):
-        yield item
+        item = list(item.values())
+    if isinstance(item, list):
+        values = []
+        for part in item:
+            values = values + all_values(part)
+        return values
+    if isinstance(item, (int, float)) and not isinstance(item, bool):
+        return [item]
+    return []
 
 
 def known_numbers():
@@ -64,9 +67,12 @@ def known_numbers():
         known.add(f"{value:.4f}")
         known.add(f"{value:.0%}")
         known.add(f"{value:.1%}")
-    for which in ("model", "amount_times_term"):
+    for which in ("model", "model_times_amount", "amount_times_term"):
         for row in RESULTS["shortfall"][which]:
             known.add(f"{share_that_fell_short(row):.1%}")
+    for limits in RESULTS["shortfall"]["gain_over_simple_sort_95pct"].values():
+        for value in limits.values():
+            known.add(f"{abs(value) * 100:.1f}")
     known.update(re.findall(r"\d[\d,]*(?:\.\d+)?%?", PRINTED))
     return known
 
@@ -76,8 +82,8 @@ def numbers_in(text):
     text = re.sub(r"`[^`]*`", "", text)
     text = re.sub(r"\]\([^)]*\)", "]", text)
     text = re.sub(r"<[^>]+>", "", text)
-    text = re.sub(r"\d{1,2} (January|April|July|October|December) \d{4}", "", text)   # dates are checked on their own
-    text = re.sub(r"(January|July) \d{4}", "", text)
+    text = re.sub(r"\d{1,2} [A-Z][a-z]+ \d{4}", "", text)   # dates are checked on their own
+    text = re.sub(r"(January|July|December) \d{4}", "", text)
     return re.findall(r"\d+(?:,\d{3})*(?:\.\d+)?%?", text)
 
 
@@ -114,26 +120,51 @@ def test_a_wrong_number_is_caught():
 
 
 def test_readme_headline():
-    row = list_row("model", 0.1)
-    total = RESULTS["shortfall"]["test_total_usd"]
-    assert (f"In a test on {RESULTS['split']['test_loans']:,} later loans, the riskiest 10% on the list held "
-            f"**{row['shortfall_covered_pct']:.0%} of the missing money**: ${row['shortfall_covered_usd']:,.0f} "
-            f"out of ${total:,.0f}.") in README
+    plain, weighted = list_row("model", 0.1), list_row("model_times_amount", 0.1)
+    assert (f"In a test on {RESULTS['split']['test_loans']:,} later loans, checking the riskiest 10% reached "
+            f"**{plain['shortfall_covered_pct']:.0%} of the missing money**. Multiplying the risk score by the loan amount "
+            f"raised that to **{weighted['shortfall_covered_pct']:.0%}**: ${weighted['shortfall_covered_usd']:,.0f} out of "
+            f"${RESULTS['shortfall']['test_total_usd']:,.0f}.") in README
 
 
 def test_readme_comparison_table():
-    model, simple = list_row("model", 0.1), list_row("amount_times_term", 0.1)
     assert f"| Random order | about 10% | {RESULTS['split']['fell_short_share']['test']:.1%} |" in README
-    assert (f"| Largest and longest first | {simple['shortfall_covered_pct']:.0%} | "
-            f"{share_that_fell_short(simple):.1%} |") in README
-    assert (f"| **My model** | **{model['shortfall_covered_pct']:.0%}** | "
-            f"**{share_that_fell_short(model):.1%}** |") in README
+    for label, which in [("Largest and longest first", "amount_times_term"), ("My model", "model"),
+                         ("My model, times the loan amount", "model_times_amount")]:
+        row = list_row(which, 0.1)
+        assert f"| {label} | {row['shortfall_covered_pct']:.0%} | {share_that_fell_short(row):.1%} |" in README
 
 
 def test_time_saved():
     more = list_row("model", 0.1)["unfunded_loans_covered"] - list_row("amount_times_term", 0.1)["unfunded_loans_covered"]
     assert round(more, -2) == 1100
     assert f"for the same {list_row('model', 0.1)['loans_reviewed']:,} loans checked, about 1,100 more" in README
+
+
+def test_who_is_out_of_pocket():
+    data = RESULTS["data"]
+    assert f"In {data['borrower_paid_before_posting_share']:.0%} of loans the borrower was paid" in README
+    assert f"hold {data['no_partner_share_of_missing_money']:.0%} of the missing money" in README
+
+
+def test_rates_in_the_chart_description():
+    by_term = list(RESULTS["plain_rates"]["by_term_band"].values())
+    by_amount = list(RESULTS["plain_rates"]["by_amount_band"].values())
+    assert (f"rises from {by_term[0]:.1%} to {by_term[-1]:.1%} with length, "
+            f"and from {by_amount[0]:.1%} to {by_amount[-1]:.1%} with size") in README
+
+
+def test_poverty_sentences():
+    fifths = RESULTS["poverty"]["share_funded_by_fifth"]
+    assert (f"the poorest fifth of loans ({fifths['poorest']:.1%} funded) and the least poor fifth "
+            f"({fifths['least poor']:.1%})") in README
+    assert (f"the share funded is {fifths['least poor']:.1%}, {fifths['2']:.1%}, {fifths['3']:.1%}, {fifths['4']:.1%} "
+            f"and {fifths['poorest']:.1%}.") in NOTES
+    assert (f"Across {RESULTS['poverty']['provinces']} provinces the rank correlation between poverty and share funded is "
+            f"{RESULTS['poverty']['rank_correlation']:.2f}.") in NOTES
+    data = RESULTS["data"]
+    assert f"gives a poverty score to {data['poverty_score_share_by_name']:.1%} of loans" in NOTES
+    assert f"Kiva's link reaches {data['poverty_score_share_by_link']:.1%}." in NOTES
 
 
 def test_weak_spots_are_disclosed():
@@ -165,10 +196,66 @@ def test_score_table():
 
 def test_list_table():
     for share in (0.05, 0.1, 0.2, 0.3):
-        model, simple = list_row("model", share), list_row("amount_times_term", share)
-        assert (f"| {share:.0%} | {model['shortfall_covered_pct']:.1%} | {simple['shortfall_covered_pct']:.1%} | "
-                f"{share_that_fell_short(model):.1%} | {share_that_fell_short(simple):.1%} | "
-                f"{model['unfunded_loans_covered_pct']:.1%} |") in NOTES
+        model, weighted = list_row("model", share), list_row("model_times_amount", share)
+        simple = list_row("amount_times_term", share)
+        assert (f"| {share:.0%} | {model['shortfall_covered_pct']:.1%} | {weighted['shortfall_covered_pct']:.1%} | "
+                f"{simple['shortfall_covered_pct']:.1%} | {share_that_fell_short(model):.1%} | "
+                f"{share_that_fell_short(weighted):.1%} | {share_that_fell_short(simple):.1%} |") in NOTES
+
+
+def test_split_table():
+    split = RESULTS["split"]
+    for part in ("fit", "validation", "test"):
+        for line in NOTES.splitlines():
+            if line.startswith(f"| {part.capitalize()} |"):
+                assert f"| {split[part + '_loans']:,} |" in line
+                assert line.endswith(f"| {split['fell_short_share'][part]:.1%} |")
+    assert f"| Train | {split['train_loans']:,} |" in NOTES
+
+
+def test_gain_sentences():
+    ranges = RESULTS["shortfall"]["gain_over_simple_sort_95pct"]
+    money, precision, weighted = ranges["money"], ranges["precision"], ranges["money, model x amount"]
+    assert f"was between {money['low'] * 100:+.1f} and {money['high'] * 100:+.1f} points of money" in NOTES
+    assert f"cleaner by {precision['low'] * 100:.1f} to {precision['high'] * 100:.1f} points" in NOTES
+    assert f"gained {weighted['low'] * 100:.1f} to {weighted['high'] * 100:.1f} points of money" in NOTES
+
+
+def test_weekly_table():
+    for label, which in [("Model", "model"), ("Weighted", "model x amount"), ("Simple sort", "simple sort")]:
+        row = RESULTS["shortfall"]["other_ways"][which]
+        assert f"| {label} | {row['weekly_money']:.1%} | {row['weekly_fell_short']:.1%} |" in NOTES
+
+
+def test_later_periods_table():
+    for start, score in RESULTS["later_periods"].items():
+        assert (f"| {written_date(start)} | {RESULTS['later_periods_fell_short'][start]:.1%} | {score:.3f} | "
+                f"{RESULTS['later_periods_simple_sort'][start]:.3f} |") in NOTES
+
+
+def test_single_sentences_in_the_notes():
+    models, checks, days = RESULTS["models"], RESULTS["calibration"], RESULTS["days_to_fund"]
+    assert f"ROC-AUC on the test is {models['test_roc_auc']:.3f}" in NOTES
+    assert (f"Its average score went from {checks['mean_score_earlier_model']:.1%} to {checks['mean_score_calibrated']:.1%}, "
+            f"and its Brier error (lower is better) from {checks['brier_raw']:.4f} to {checks['brier_calibrated']:.4f}.") in NOTES
+    assert (f"a random forest is wrong by {days['error_model']:.2f} days on average. Always guessing the typical "
+            f"{days['typical_days']:.1f} days is wrong by {days['error_simple']:.2f}.") in NOTES
+
+
+def test_main_figures_in_the_notebook_text():
+    text = ""
+    for cell in NOTEBOOK["cells"]:
+        if cell["cell_type"] == "markdown":
+            text = text + " ".join("".join(cell["source"]).split()) + "\n"
+    plain, weighted, simple = list_row("model", 0.1), list_row("model_times_amount", 0.1), list_row("amount_times_term", 0.1)
+    assert (f"reaches {plain['shortfall_covered_pct']:.0%} of the missing money with the plain model and "
+            f"{weighted['shortfall_covered_pct']:.0%} with the weighted one. The simple sort reaches "
+            f"{simple['shortfall_covered_pct']:.0%}.") in text
+    chosen_score = RESULTS["models"]["candidates"][RESULTS["models"]["chosen"]]["test_pr_auc"]
+    assert f"My choice scores {chosen_score:.3f}," in text
+    men, women = RESULTS["borrower_groups"]["all male"], RESULTS["borrower_groups"]["all female"]
+    assert (f"The list finds {men['short_loans_found']:.0%} of the men's loans that fell short, but only "
+            f"{women['short_loans_found']:.0%} of the women's.") in text
 
 
 def test_group_table():

@@ -26,9 +26,8 @@ do not. If Kiva's team could spot those on the day they are posted, it could fea
 
 The team cannot check every loan, so I built a ranking: riskiest first, work down as far as time allows.
 
-**Result.** I tested on 129,017 later loans. The riskiest 10% on my list hold 75% of all the money that borrowers failed
-to raise. Sorting by size and length, with no model, already gets 73%. The model's gain is a cleaner list: 28.7% of the loans on it
-fell short, against 20.0%.
+**Result.** I tested on 129,017 later loans. The riskiest 10% on my list hold 75% of all the money that borrowers failed to raise.
+Multiplying the score by the loan amount lifts that to 84%. Sorting by size and length, with no model, gets 73%.
 """)
 
 code("""
@@ -117,10 +116,12 @@ print("where they are:", loans.loc[no_partner, "country"].value_counts().head(2)
 """)
 
 md("""
-The last two lines changed how I see the problem. **In 93% of loans the borrower already had the money before the loan appeared on
-Kiva.** A local partner, such as a microfinance bank, pays the borrower first, and Kiva's lenders then refund the partner. So when a
-loan falls short, it is usually the partner who is out of pocket. I think that leaves less to lend to the next person, but the data
-does not show that part.
+This changed how I see the problem. **In 93% of loans the borrower already had the money before the loan appeared on Kiva.** A local
+partner, such as a microfinance bank, pays the borrower first, and Kiva's lenders then refund the partner. When a loan falls short,
+the partner [covers the rest](https://www-0.kiva.org/blog/field-partner-updates-faq).
+
+There is an exception. Loans with no partner listed are only 2% of all loans but hold 21% of the missing money. Nearly all are in Kenya
+and the United States. They look like loans made straight to the borrower, who may then go without. The file does not say so directly.
 
 Kiva also publishes a poverty score for each region (the Multidimensional Poverty Index: 0 to 1, higher is poorer), and a table that
 links loan regions to scored provinces.
@@ -311,7 +312,7 @@ for name, rows in [("fit", is_fit), ("validation", is_val), ("train", is_train),
 """)
 
 md("""
-The share that falls short moves around: 9.6% in the validation period, 4.6% in the test period. That will matter later.
+The share that falls short moves around: 10.3% in the validation period, 4.6% in the test period. That will matter later.
 
 The model may only use what is known on the day a loan is posted. Four columns can be filled in afterwards and would give the answer
 away: the amount funded, the number of lenders, the funding date and the payout date. `assert_no_leakage` stops the notebook if any of
@@ -339,14 +340,14 @@ def build_matrix(learn_rows):
 
 
 X_early = build_matrix(is_fit)
-print(f"{X_early.shape[1]} columns, none of them filled in after posting")
+print(f"{X_early.shape[1]} columns, counting the time trend that only one model will get")
 """)
 
 md("""
 ## Choosing a model
 
 I score each option by average precision (also called PR-AUC): how well it puts the loans that fell short at the top of the list. A list in
-random order scores the share that fell short, 0.096 here. A perfect list scores 1. Accuracy would be useless, because calling every
+random order scores the share that fell short, 0.103 here. A perfect list scores 1. Accuracy would be useless, because calling every
 loan safe is already right about 90% of the time.
 """)
 
@@ -417,10 +418,11 @@ pd.Series(val_score, name="average precision, validation loans").round(3).to_fra
 """)
 
 md("""
-LightGBM, which adds up many small decision trees, is clearly ahead. Telling it the date did not help, so I keep the version without.
+LightGBM, which adds up many small decision trees, is clearly ahead. Telling it the date did not help the score, so I keep the version
+without.
 
 Look at the single fits. The only thing I changed between them is the order of the columns, and with the date included the score moves
-by more than 0.01. An earlier version of this project trusted one fit, and it picked the wrong model by luck. That is why I average five.
+by more than 0.01. An earlier version of this project trusted one fit, which could not separate the two. That is why I average five.
 
 The poverty score in this model covers only 7.6% of loans. Would the wider one, through Kiva's link, help? I decided beforehand to
 switch only for a gain of at least 0.005.
@@ -460,7 +462,8 @@ for name, order in val_orders.items():
 """)
 
 md("""
-If the weighted list reaches more money on these validation loans, I report it next to the plain one.
+It reaches more money (69.1% against 65.0%), but fewer of the loans on it fell short. So I report both lists. I should say that the
+idea came late, from a check of the finished model, after I had already seen test results.
 
 ## How good is the list?
 
@@ -493,7 +496,8 @@ pd.DataFrame({"validation": val_score, "test": test_score}).round(3)
 
 md("""
 My choice scores 0.372, about eight times a random list and twice the simple sort. The five single fits stay within 0.371 to 0.373,
-so this number does not depend on luck with the columns.
+so this number does not depend on luck with the columns. The version with the date scores about the same and reaches a little more
+money, 77.4%. I am not switching to it now, because picking a winner on the test would make the test meaningless.
 
 Average precision means little to someone running a team. Money does.
 """)
@@ -534,9 +538,10 @@ ax.plot(shares * 100, weighted_curve["shortfall_covered_pct"] * 100, color="#2f8
 ax.plot(shares * 100, simple_curve["shortfall_covered_pct"] * 100, color="#dd6b20", lw=1.5, label="Largest and longest first")
 ax.plot([0, 100], [0, 100], color="#a0aec0", ls="--", lw=1, label="Random order")
 at_ten = model_curve["shortfall_covered_pct"][9] * 100
-ax.scatter([10], [at_ten], color="#2b6cb0", zorder=3)
-ax.annotate(f"check 10% of loans,\\nreach {at_ten:.0f}% of the money", (10, at_ten), xytext=(17, 52), fontsize=10,
-            arrowprops={"arrowstyle": "-", "color": "#4a5568"})
+weighted_at_ten = weighted_curve["shortfall_covered_pct"][9] * 100
+ax.scatter([10, 10], [at_ten, weighted_at_ten], color=["#2b6cb0", "#2f855a"], zorder=3)
+ax.annotate(f"check 10% of loans:\\n{at_ten:.0f}% with the model,\\n{weighted_at_ten:.0f}% when weighted\\nby loan amount",
+            (10, at_ten), xytext=(15, 43), fontsize=10, arrowprops={"arrowstyle": "-", "color": "#4a5568"})
 ax.set(xlabel="Loans checked, riskiest first (%)", ylabel="Missing money reached (%)", xlim=(0, 100), ylim=(0, 102))
 ax.set_title(f"Where the missing ${shortfall.sum() / 1e6:.1f} million is", loc="left")
 ax.legend(loc="lower right", frameon=False)
@@ -547,11 +552,10 @@ plt.show()
 """)
 
 md("""
-Checking 10% of loans reaches 75% of the missing money. The simple sort reaches 73%, and at 5% it is even slightly ahead. If all you
-want is the money, a spreadsheet does nearly as well.
+Checking 10% of loans reaches 75% of the missing money with the plain model and 84% with the weighted one. The simple sort reaches 73%.
 
-The model earns its place on the team's time. On its list 28.7% of loans really fell short, against 20.0% on the simple one. For the
-same 12,902 loans checked, that is about 1,100 more that needed help.
+The model also saves the team's time. On its list 28.7% of loans really fell short, against 20.0% on the simple one. For the same
+12,902 loans checked, that is about 1,100 more that needed help.
 
 ## Would it hold up?
 
@@ -614,7 +618,11 @@ print(f"\\naverage precision without loans under 91 days old: {older_average_pre
 """)
 
 md("""
-A gain is only convincing if its whole range stays above zero.
+The plain model's gain in money could be zero (-1.4 to +6.5 points). Its cleaner list is a real gain, and so is the extra money from the
+weighted list (+9.6 to +13.0 points).
+
+Week by week, all three lists do a little worse, and the order stays the same: 80.8% of the money for the weighted list, 72.3% for the
+plain model and 70.4% for the simple sort. Leaving out the newest loans raises the scores, so those loans were not flattering the model.
 
 Next, time: retrain before each of four later periods and score each one.
 """)
@@ -637,9 +645,10 @@ periods.round(3)
 """)
 
 md("""
-In every period it does between 5.6 and 11.5 times better than a random list.
+In every period the model scores about twice as high as the simple sort. The periods are not new evidence, though: the last two are the
+test loans again, and the first two overlap the validation loans.
 
-Second, does it work equally well for everyone?
+Does it work equally well for everyone?
 """)
 
 code("""
@@ -665,7 +674,7 @@ Not equally. The list finds 73% of the men's loans that fell short, but only 53%
 they sit low on a shared list, and many of the few in trouble get missed. The model is also less good at ordering the men's loans
 among themselves (ROC-AUC 0.843 against 0.929 for women's).
 
-Third, can the score be read as a chance, so that "0.2" means one in five? I tried the usual fix, isotonic calibration, which learns
+Last, can the score be read as a chance, so that "0.2" means one in five? I tried the usual fix, isotonic calibration, which learns
 from the validation loans how to turn scores into chances. I used the earlier model here, because the final one has already seen those
 loans.
 """)
@@ -688,7 +697,7 @@ print(f"\\nflagged by a cut-off of 0.5: {flagged.sum():,} loans, {y[is_test][fla
 """)
 
 md("""
-Not as it comes. The final model's scores average 16.9% when 4.6% of loans fell short. The fix brings the earlier model down to 5.6%,
+Not as it comes. The final model's scores average 16.9% when 4.6% of loans fell short. The fix brings the earlier model down to 6.1%,
 which is much closer and still a little high, because more loans were falling short in the period it learned from. So I use the order
 of the list. Anyone who needs real chances should correct the scores first, and again as new results come in.
 
@@ -746,12 +755,14 @@ Only roughly. The model is about one day better than always guessing the typical
 
 ## What I would tell Kiva's team
 
-- **Start with the list, from the top.** At 10% of new loans you reach about three quarters of the missing money.
-- **If you want something today, sort by amount times months.** It needs no model and gets most of the way.
-- **Talk to partners about length and size.** Those are the terms they set. I cannot promise that a shorter loan would get funded,
+- **If the goal is the money, use the score times the loan amount.** The top 10% reaches about four fifths of what is missing.
+- **If the goal is to help as many loans as possible, use the plain score.** More of the loans on that list need help.
+- **If you want something today, sort by amount times months.** It needs no model.
+- **Talk to partners about length and size.** I cannot promise that a shorter loan would get funded,
   because this data shows patterns, not causes.
-- **Give loans to women their own list.** One shared list misses almost half of the ones that fall short. The model also uses the
-  borrower's gender to rank, so decide whether you are comfortable with that.
+- **Look at loans to women separately.** One shared list misses almost half of the ones that fall short. A second list for them would
+  take checks away from other loans, and I have not tested that trade. The model also uses the borrower's gender, so decide whether
+  you are comfortable with that.
 - **Do not read the raw score as a chance.** Use the order.
 - **Test it on newer loans first.** This data ends in July 2017.
 
@@ -780,6 +791,10 @@ def by_label(series):
 candidates = {}
 for name in test_score:
     candidates[name] = {"validation_pr_auc": float(val_score[name]), "test_pr_auc": float(test_score[name])}
+
+saved_ranges = {}
+for name, (low, high) in gain_ranges.items():
+    saved_ranges[name] = {"low": float(low), "high": float(high)}
 
 results = {
     "provenance": {
@@ -833,7 +848,7 @@ results = {
         "model_times_amount": weighted_list.to_dict(orient="records"),
         "amount_times_term": simple_list.to_dict(orient="records"),
         "validation_money_at_10pct": by_label(pd.Series(val_money)),
-        "gain_over_simple_sort_95pct": by_label(pd.DataFrame(gain_ranges, index=["low", "high"]).stack()),
+        "gain_over_simple_sort_95pct": saved_ranges,
         "other_ways": other_ways, "pr_auc_older_than_90_days": float(older_average_precision),
     },
     "later_periods": by_label(periods.set_index("from")["average_precision"]),
