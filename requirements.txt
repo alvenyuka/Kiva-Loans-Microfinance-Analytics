@@ -5,17 +5,11 @@ lightgbm>=4.3,<5
 shap>=0.45,<1
 matplotlib>=3.8,<4
 seaborn>=0.13,<1
-plotly>=5.20,<7
-kaleido>=0.2,<2
 jupyter>=1.0
 psutil>=5.9
 ipykernel>=6.29
 nbformat>=5.10
 nbclient>=0.10
 
-# Testing
-# The README and the task runner both tell you to run `python -m pytest`, so
-# the thing that runs the tests belongs in the file that installs the
-# dependencies. Without this line the documented workflow fails on a fresh
-# clone at the first command a reviewer is likely to try.
+# Tests
 pytest>=8.0

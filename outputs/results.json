@@ -1,9 +1,9 @@
 {
   "provenance": {
-    "run_date_utc": "2026-12-29",
-    "runtime_minutes": 22,
-    "peak_memory_gb": 5.3,
-    "git_commit": "2364e3e197bc3d0a4d5e13b1d2cd9e637e67d701",
+    "run_date_utc": "2026-12-31",
+    "runtime_minutes": 28,
+    "peak_memory_gb": 5.1,
+    "git_commit": "55281e46ac384ec707bfe3d3f595cb73e75810ba",
     "uncommitted_code_changes": false,
     "python": "3.13.9",
     "packages": {
@@ -13,19 +13,16 @@
       "lightgbm": "4.6.0",
       "shap": "0.51.0",
       "matplotlib": "3.9.2",
-      "seaborn": "0.13.2",
-      "plotly": "6.9.0",
-      "kaleido": "1.3.0"
+      "seaborn": "0.13.2"
     }
   },
   "data": {
     "loans": 671205,
     "snapshot_end": "2017-07-26",
-    "censor_days": 60,
+    "settled_after_days": 60,
     "recent_loans_excluded": 26122,
-    "recent_loans_excluded_share": 0.03891806527066991,
     "settled_loans": 645083,
-    "settled_not_funded_share": 0.06365072401535932,
+    "settled_fell_short_share": 0.06365072401535926,
     "funded_rate_by_age_days": {
       "0-7": 0.16363636363636364,
       "8-14": 0.15503875968992248,
@@ -36,31 +33,28 @@
       "61-90": 0.9635439360929557,
       ">90": 0.9354497235870268
     },
-    "modeling_rows": 645083,
-    "mpi_matched_loans": 50955,
-    "mpi_coverage": 0.0759157038460679,
-    "mpi_located_regions": 892,
-    "mpi_misplaced_coordinates": 94
+    "borrower_paid_before_posting_share": 0.9302999828666354,
+    "no_partner_share_of_missing_money": 0.2097809009302188,
+    "poverty_score_share_by_name": 0.0759157038460679,
+    "poverty_score_share_by_link": 0.7092572313972632
   },
   "split": {
-    "train_share": 0.8,
-    "fit_slice_end": "2016-04-23",
-    "train_end": "2016-10-27",
-    "fit_loans": 412853,
-    "validation_loans": 103213,
-    "train_loans": 516066,
+    "fit_loans": 380699,
+    "validation_loans": 68452,
+    "train_loans": 481305,
     "test_loans": 129017,
-    "test_not_funded_loans": 5957,
-    "not_funded_share": {
-      "fit": 0.060968431863157146,
-      "validation": 0.0962281883096121,
-      "test": 0.04617220986381643
+    "gap_days": 60,
+    "validation_starts": "2016-04-23",
+    "test_starts": "2016-10-27",
+    "fell_short_share": {
+      "fit": 0.0640112004496991,
+      "validation": 0.10281657219657571,
+      "test": 0.0461722098638164
     },
-    "feature_columns": 306
+    "feature_columns": 305
   },
-  "outcome_eda": {
-    "settled_not_funded_share": 0.06365072401535926,
-    "not_funded_by_term_band": {
+  "plain_rates": {
+    "by_term_band": {
       "(0.999, 8.0]": 0.0034012637331359936,
       "(8.0, 9.0]": 0.0473590828442746,
       "(9.0, 13.0]": 0.05832909040562389,
@@ -68,7 +62,7 @@
       "(14.0, 18.0]": 0.09571592210767468,
       "(18.0, 158.0]": 0.15583743204763137
     },
-    "not_funded_by_amount_band": {
+    "by_amount_band": {
       "(24.999, 225.0]": 0.0013441166419865588,
       "(225.0, 325.0]": 0.01195157853109827,
       "(325.0, 500.0]": 0.0418267494171346,
@@ -76,705 +70,180 @@
       "(750.0, 1250.0]": 0.1263728274672121,
       "(1250.0, 100000.0]": 0.14563152761601758
     },
-    "not_funded_by_group": {
-      "repayment_interval": {
-        "bullet": 0.13662044170518747,
-        "monthly": 0.08024631379503,
-        "irregular": 0.02154655870445344
-      },
-      "borrower_group": {
-        "unknown": 0.1590963139120095,
-        "all male": 0.1450274068130863,
-        "mixed": 0.0694504820108932,
-        "all female": 0.039140923549881516
-      },
-      "sector": {
-        "Housing": 0.11280817056990342,
-        "Transportation": 0.1013707790036777,
-        "Clothing": 0.0831222292590247,
-        "Retail": 0.07672523576071848,
-        "Services": 0.07581401766004416,
-        "Agriculture": 0.06461458273006312,
-        "Health": 0.05591766723842195,
-        "Food": 0.05130601977459094,
-        "Construction": 0.044337429425440056,
-        "Personal Use": 0.03479567655048841,
-        "Education": 0.02179329590379057,
-        "Arts": 0.008691834942932396,
-        "Manufacturing": 0.0020073603211776514
-      }
+    "by_borrower_group": {
+      "unknown": 0.1590963139120095,
+      "all male": 0.1450274068130863,
+      "mixed": 0.0694504820108932,
+      "all female": 0.039140923549881516
+    },
+    "by_repayment": {
+      "bullet": 0.13662044170518747,
+      "monthly": 0.08024631379503,
+      "irregular": 0.02154655870445344
+    },
+    "by_sector": {
+      "Housing": 0.11280817056990342,
+      "Transportation": 0.1013707790036777,
+      "Clothing": 0.0831222292590247,
+      "Retail": 0.07672523576071848,
+      "Services": 0.07581401766004416,
+      "Agriculture": 0.06461458273006312,
+      "Health": 0.05591766723842195,
+      "Food": 0.05130601977459094,
+      "Construction": 0.044337429425440056,
+      "Personal Use": 0.03479567655048841,
+      "Education": 0.02179329590379057,
+      "Arts": 0.008691834942932396,
+      "Manufacturing": 0.0020073603211776514
     }
   },
-  "classification": {
+  "poverty": {
+    "share_funded_by_fifth": {
+      "least poor": 0.9205799444966458,
+      "2": 0.9708335397777007,
+      "3": 0.9615364391628983,
+      "4": 0.9577214547300482,
+      "poorest": 0.930036003069114
+    },
+    "provinces": 240,
+    "rank_correlation": 0.12134652036099083,
+    "validation_pr_auc_with_wider_score": 0.5006547827810673
+  },
+  "models": {
     "candidates": {
-      "Logistic Regression": {
-        "validation_pr_auc_at_risk": 0.32933801374484045,
-        "test_pr_auc_at_risk": 0.23659728506479122,
-        "test_pr_auc_funded": 0.9874920844190996
+      "Random order": {
+        "validation_pr_auc": 0.10281657219657571,
+        "test_pr_auc": 0.0461722098638164
       },
-      "Random Forest": {
-        "validation_pr_auc_at_risk": 0.3951092708721573,
-        "test_pr_auc_at_risk": 0.28571368283273935,
-        "test_pr_auc_funded": 0.9941288114720803
+      "Largest and longest first": {
+        "validation_pr_auc": 0.24218424119410953,
+        "test_pr_auc": 0.1835516962722784
+      },
+      "Logistic regression": {
+        "validation_pr_auc": 0.3421677248412126,
+        "test_pr_auc": 0.2274329897200701
+      },
+      "Random forest": {
+        "validation_pr_auc": 0.39971320769336255,
+        "test_pr_auc": 0.2705499502395165
       },
       "LightGBM": {
-        "validation_pr_auc_at_risk": 0.4859630714953945,
-        "test_pr_auc_at_risk": 0.385941751672224,
-        "test_pr_auc_funded": 0.9958019160908302
+        "validation_pr_auc": 0.4994583220718908,
+        "test_pr_auc": 0.3721608440391925
       },
       "LightGBM + time trend": {
-        "validation_pr_auc_at_risk": 0.49021334175365616,
-        "test_pr_auc_at_risk": 0.3742193424722034,
-        "test_pr_auc_funded": 0.9957711049360902
+        "validation_pr_auc": 0.4902667031942277,
+        "test_pr_auc": 0.36904313233891256
       }
     },
-    "chosen_model": "LightGBM + time trend",
-    "chosen_on": "validation PR-AUC, at-risk class",
-    "test_pr_auc_at_risk": 0.3742193424722034,
-    "test_pr_auc_funded": 0.9957711049360902,
-    "test_roc_auc": 0.9196334163460486,
-    "test_funded_share": 0.9538277901361836,
-    "at_risk_recall_at_0_5": 0.8599966426053383,
-    "at_risk_precision_at_0_5": 0.19414127633772926,
-    "top12_mean_abs_shap": {
-      "term_in_months": 1.5522066453184953,
-      "loan_amount": 1.3407977077424555,
-      "months_since_start": 0.6745689637422686,
-      "post_month": 0.39196643242700757,
-      "pct_female": 0.22389656483330317,
-      "n_female": 0.18846903526818595,
-      "sector_Education": 0.16022003490287778,
-      "sector_Retail": 0.15029123791268165,
-      "country_Cambodia": 0.08983887169938813,
-      "sector_Arts": 0.07604432619614508,
-      "country_Kenya": 0.07055166610647706,
-      "sector_Food": 0.06618679147254317
+    "chosen": "LightGBM",
+    "test_roc_auc": 0.9158210382326932,
+    "single_fits_validation": {
+      "LightGBM": [
+        0.49620581969721644,
+        0.5006333124711275
+      ],
+      "LightGBM + time trend": [
+        0.4808296647343189,
+        0.4951640218914742
+      ]
     },
-    "at_risk_precision_at_recall": {
-      "0.25": 0.4287769784172662,
-      "0.50": 0.3255026223776224,
-      "0.75": 0.24410222804718218
+    "single_fits_test": [
+      0.37068115618166153,
+      0.3733967142834193
+    ],
+    "money_reached_at_10pct": {
+      "Logistic regression": 0.6458633388241585,
+      "Random forest": 0.5917025295167786,
+      "LightGBM": 0.7516321549620099,
+      "LightGBM + time trend": 0.7742580917801485
+    },
+    "mean_abs_shap": {
+      "term_in_months": 1.4720798277017284,
+      "loan_amount": 1.3274208954517899,
+      "post_month": 0.5757055697376421,
+      "pct_female": 0.23455282382582285,
+      "sector_Education": 0.21454521347003375,
+      "n_female": 0.1815352131679,
+      "sector_Retail": 0.1408273776226924,
+      "country_Cambodia": 0.09205709613034402,
+      "sector_Arts": 0.08134829687032308,
+      "country_Kenya": 0.0802710479685377,
+      "repayment_interval_monthly": 0.07924526596288022,
+      "repayment_interval_irregular": 0.054353747439802896
     }
-  },
-  "regional_poverty": {
-    "regions_min_20_settled_loans": 75,
-    "settled_loans_in_regions": 48590,
-    "settled_loans_in_regions_share": 0.07532364052377756,
-    "pearson_mpi_vs_share_funded": 0.3029807011636179,
-    "spearman_mpi_vs_share_funded": 0.37471263485513673
-  },
-  "regional_poverty_linked": {
-    "loans_with_linked_mpi_share": 0.7092572313972632,
-    "provinces_min_20_settled_loans": 240,
-    "countries": 47,
-    "settled_loans_in_provinces_share": 0.7064021218974923,
-    "pearson_mpi_vs_share_funded": 0.08083601012463724,
-    "spearman_mpi_vs_share_funded": 0.12134652036099083,
-    "share_fully_funded_by_poverty_fifth": [
-      0.9205799444966457,
-      0.9708335397777007,
-      0.9615364391628983,
-      0.9577214547300482,
-      0.930036003069114
-    ],
-    "provinces_mapped": 230
-  },
-  "walk_forward": {
-    "model": "LightGBM + time trend",
-    "windows": [
-      {
-        "test_window": "2016-03-04 to 2016-07-05",
-        "train_loans": 387050,
-        "test_loans": 64508,
-        "not_funded_share": 0.08270292056799156,
-        "pr_auc_at_risk": 0.3939813629702267,
-        "lift_over_random": 4.763814388469238
-      },
-      {
-        "test_window": "2016-07-05 to 2016-10-27",
-        "train_loans": 451558,
-        "test_loans": 64508,
-        "not_funded_share": 0.0820983443913933,
-        "pr_auc_at_risk": 0.5025633128457372,
-        "lift_over_random": 6.121479264549249
-      },
-      {
-        "test_window": "2016-10-27 to 2017-02-20",
-        "train_loans": 516066,
-        "test_loans": 64508,
-        "not_funded_share": 0.06368202393501576,
-        "pr_auc_at_risk": 0.4708307956203893,
-        "lift_over_random": 7.393464694225925
-      },
-      {
-        "test_window": "2017-02-20 to 2017-05-26",
-        "train_loans": 580574,
-        "test_loans": 64509,
-        "not_funded_share": 0.028662667224728322,
-        "pr_auc_at_risk": 0.4092807139496721,
-        "lift_over_random": 14.279226379761711
-      }
-    ],
-    "pr_auc_at_risk_min": 0.3939813629702267,
-    "pr_auc_at_risk_max": 0.5025633128457372,
-    "lift_over_random_min": 4.763814388469238,
-    "lift_over_random_max": 14.279226379761711
-  },
-  "linked_mpi_challenger": {
-    "rule": "adopt if validation PR-AUC (at-risk) improves by at least 0.005",
-    "validation_pr_auc_exact": 0.49021334175365616,
-    "validation_pr_auc_linked": 0.4880173151858422,
-    "gain": -0.00219602656781398,
-    "adopted": false
-  },
-  "days_to_fund": {
-    "rows": 604019,
-    "test_rows": 123059,
-    "mean_days": 14.71040776533397,
-    "std_days": 14.54847700472095,
-    "mae_model_days": 7.043078531504381,
-    "mae_baseline_days": 8.075832180431068,
-    "baseline_train_median_days": 10.240393518518518,
-    "r2_model": 0.24752168883691406
-  },
-  "shap_direction": {
-    "term_in_months": {
-      "(3.999, 8.0]": 2.2297682040314855,
-      "(8.0, 11.0]": -0.4862556759382265,
-      "(11.0, 14.0]": -1.3379257663528519,
-      "(14.0, 15.0]": -1.4464937586003763,
-      "(15.0, 122.0]": -1.4995773982942433
-    },
-    "loan_amount": {
-      "(49.999, 225.0]": 2.3892166000502777,
-      "(225.0, 350.0]": 1.1852964909137644,
-      "(350.0, 525.0]": 0.1821720742294689,
-      "(525.0, 975.0]": -0.7337986542000646,
-      "(975.0, 16975.0]": -1.7233300006699614
-    }
-  },
-  "segments": {
-    "borrower_group": [
-      {
-        "borrower_group": "unknown",
-        "test_loans": 147,
-        "unfunded_share": 0.564625850340136,
-        "roc_auc": 0.8194653614457832,
-        "pr_auc_at_risk": 0.8415401129325228,
-        "lift_over_random": 1.4904385132660345,
-        "max_lift": 1.7710843373493976
-      },
-      {
-        "borrower_group": "all male",
-        "test_loans": 22521,
-        "unfunded_share": 0.12046534345721771,
-        "roc_auc": 0.8499208509319396,
-        "pr_auc_at_risk": 0.4342615076980846,
-        "lift_over_random": 3.604866721293241,
-        "max_lift": 8.301142646516771
-      },
-      {
-        "borrower_group": "mixed",
-        "test_loans": 11434,
-        "unfunded_share": 0.07670106699317825,
-        "roc_auc": 0.8679999511799387,
-        "pr_auc_at_risk": 0.30706946598063284,
-        "lift_over_random": 4.003457553047384,
-        "max_lift": 13.037628278221208
-      },
-      {
-        "borrower_group": "all female",
-        "test_loans": 94915,
-        "unfunded_share": 0.024063635884738976,
-        "roc_auc": 0.9304755643926323,
-        "pr_auc_at_risk": 0.30771658819787423,
-        "lift_over_random": 12.78761820000054,
-        "max_lift": 41.55647985989492
-      }
-    ],
-    "repayment_interval": [
-      {
-        "repayment_interval": "bullet",
-        "test_loans": 12396,
-        "unfunded_share": 0.11907066795740562,
-        "roc_auc": 0.8698930134905745,
-        "pr_auc_at_risk": 0.5525998710044201,
-        "lift_over_random": 4.640940380061512,
-        "max_lift": 8.398373983739837
-      },
-      {
-        "repayment_interval": "monthly",
-        "test_loans": 68974,
-        "unfunded_share": 0.05518021283382144,
-        "roc_auc": 0.8965520632940429,
-        "pr_auc_at_risk": 0.3101712392265888,
-        "lift_over_random": 5.621059131480488,
-        "max_lift": 18.122438255386232
-      },
-      {
-        "repayment_interval": "irregular",
-        "test_loans": 47647,
-        "unfunded_share": 0.014166684156400194,
-        "roc_auc": 0.9543068683944098,
-        "pr_auc_at_risk": 0.20679670181211188,
-        "lift_over_random": 14.59739622406177,
-        "max_lift": 70.58814814814815
-      }
-    ],
-    "sector": [
-      {
-        "sector": "Transportation",
-        "test_loans": 2691,
-        "unfunded_share": 0.08769973987365291,
-        "roc_auc": 0.8624029134592149,
-        "pr_auc_at_risk": 0.35559678806597866,
-        "lift_over_random": 4.054707443582833,
-        "max_lift": 11.402542372881356
-      },
-      {
-        "sector": "Agriculture",
-        "test_loans": 34769,
-        "unfunded_share": 0.05464638039633007,
-        "roc_auc": 0.8704213696796373,
-        "pr_auc_at_risk": 0.2588129247207439,
-        "lift_over_random": 4.736140305060813,
-        "max_lift": 18.299473684210525
-      },
-      {
-        "sector": "Services",
-        "test_loans": 8862,
-        "unfunded_share": 0.0645452493793726,
-        "roc_auc": 0.8930005609589445,
-        "pr_auc_at_risk": 0.5671403706691164,
-        "lift_over_random": 8.786709728793198,
-        "max_lift": 15.493006993006993
-      },
-      {
-        "sector": "Clothing",
-        "test_loans": 5694,
-        "unfunded_share": 0.06252195293291184,
-        "roc_auc": 0.9103591590504376,
-        "pr_auc_at_risk": 0.4235589831159986,
-        "lift_over_random": 6.774564185007011,
-        "max_lift": 15.99438202247191
-      },
-      {
-        "sector": "Construction",
-        "test_loans": 1083,
-        "unfunded_share": 0.050784856879039705,
-        "roc_auc": 0.9162009197028651,
-        "pr_auc_at_risk": 0.4084022700262143,
-        "lift_over_random": 8.041811971607093,
-        "max_lift": 19.69090909090909
-      },
-      {
-        "sector": "Health",
-        "test_loans": 2116,
-        "unfunded_share": 0.03780718336483932,
-        "roc_auc": 0.9239685658153243,
-        "pr_auc_at_risk": 0.34906369973668744,
-        "lift_over_random": 9.232734858035382,
-        "max_lift": 26.45
-      },
-      {
-        "sector": "Food",
-        "test_loans": 24940,
-        "unfunded_share": 0.03905372894947875,
-        "roc_auc": 0.9328307504762479,
-        "pr_auc_at_risk": 0.37759064410448195,
-        "lift_over_random": 9.668491441443306,
-        "max_lift": 25.60574948665298
-      },
-      {
-        "sector": "Retail",
-        "test_loans": 21472,
-        "unfunded_share": 0.044709388971684055,
-        "roc_auc": 0.9396693602119084,
-        "pr_auc_at_risk": 0.4023108936729286,
-        "lift_over_random": 8.998353655151169,
-        "max_lift": 22.366666666666667
-      },
-      {
-        "sector": "Housing",
-        "test_loans": 5985,
-        "unfunded_share": 0.04828738512949039,
-        "roc_auc": 0.9424789082850591,
-        "pr_auc_at_risk": 0.3895388820888262,
-        "lift_over_random": 8.067094149832611,
-        "max_lift": 20.709342560553633
-      },
-      {
-        "sector": "Education",
-        "test_loans": 6679,
-        "unfunded_share": 0.041024105405000746,
-        "roc_auc": 0.9447434998888871,
-        "pr_auc_at_risk": 0.45444023246864745,
-        "lift_over_random": 11.077395301671885,
-        "max_lift": 24.375912408759124
-      },
-      {
-        "sector": "Personal Use",
-        "test_loans": 10756,
-        "unfunded_share": 0.018687244328746747,
-        "roc_auc": 0.9778176856126756,
-        "pr_auc_at_risk": 0.3597168721209617,
-        "lift_over_random": 19.249326748920716,
-        "max_lift": 53.51243781094527
-      }
-    ],
-    "country": [
-      {
-        "country": "Pakistan",
-        "test_loans": 6731,
-        "unfunded_share": 0.036101619373050065,
-        "roc_auc": 0.7254399384999468,
-        "pr_auc_at_risk": 0.08361815709068232,
-        "lift_over_random": 2.3161885406476657,
-        "max_lift": 27.699588477366255
-      },
-      {
-        "country": "Lebanon",
-        "test_loans": 1957,
-        "unfunded_share": 0.026571282575370465,
-        "roc_auc": 0.7536442560064607,
-        "pr_auc_at_risk": 0.07481098815649823,
-        "lift_over_random": 2.8154827658128276,
-        "max_lift": 37.63461538461539
-      },
-      {
-        "country": "Palestine",
-        "test_loans": 1871,
-        "unfunded_share": 0.21325494388027794,
-        "roc_auc": 0.7670713808978968,
-        "pr_auc_at_risk": 0.39066181803306577,
-        "lift_over_random": 1.8319004048618195,
-        "max_lift": 4.68922305764411
-      },
-      {
-        "country": "Bolivia",
-        "test_loans": 776,
-        "unfunded_share": 0.15335051546391754,
-        "roc_auc": 0.7812951664684138,
-        "pr_auc_at_risk": 0.39341082973676605,
-        "lift_over_random": 2.5654353266868104,
-        "max_lift": 6.5210084033613445
-      },
-      {
-        "country": "Armenia",
-        "test_loans": 1537,
-        "unfunded_share": 0.23227065712426806,
-        "roc_auc": 0.7856133979015335,
-        "pr_auc_at_risk": 0.4835042631973657,
-        "lift_over_random": 2.0816416037376784,
-        "max_lift": 4.30532212885154
-      },
-      {
-        "country": "Myanmar (Burma)",
-        "test_loans": 986,
-        "unfunded_share": 0.10446247464503043,
-        "roc_auc": 0.7932522622568693,
-        "pr_auc_at_risk": 0.24639568960075994,
-        "lift_over_random": 2.3587004849160125,
-        "max_lift": 9.572815533980583
-      },
-      {
-        "country": "Kyrgyzstan",
-        "test_loans": 897,
-        "unfunded_share": 0.07023411371237458,
-        "roc_auc": 0.7969814624490883,
-        "pr_auc_at_risk": 0.22430310850292942,
-        "lift_over_random": 3.1936490210655193,
-        "max_lift": 14.238095238095239
-      },
-      {
-        "country": "Mali",
-        "test_loans": 592,
-        "unfunded_share": 0.23141891891891891,
-        "roc_auc": 0.8015400657736423,
-        "pr_auc_at_risk": 0.4342819831483449,
-        "lift_over_random": 1.8766053578381034,
-        "max_lift": 4.321167883211679
-      },
-      {
-        "country": "Honduras",
-        "test_loans": 1128,
-        "unfunded_share": 0.07801418439716312,
-        "roc_auc": 0.8305233828671328,
-        "pr_auc_at_risk": 0.23959524952960987,
-        "lift_over_random": 3.071175471243181,
-        "max_lift": 12.818181818181818
-      },
-      {
-        "country": "El Salvador",
-        "test_loans": 5436,
-        "unfunded_share": 0.09694628403237675,
-        "roc_auc": 0.8373055646929718,
-        "pr_auc_at_risk": 0.3041123808607736,
-        "lift_over_random": 3.136916323262173,
-        "max_lift": 10.314990512333965
-      },
-      {
-        "country": "Guatemala",
-        "test_loans": 1342,
-        "unfunded_share": 0.06110283159463487,
-        "roc_auc": 0.8457123499806426,
-        "pr_auc_at_risk": 0.3122121500198072,
-        "lift_over_random": 5.109618357641234,
-        "max_lift": 16.365853658536587
-      },
-      {
-        "country": "Nicaragua",
-        "test_loans": 1634,
-        "unfunded_share": 0.05385556915544676,
-        "roc_auc": 0.8590166705868516,
-        "pr_auc_at_risk": 0.23060058597511127,
-        "lift_over_random": 4.281833607765134,
-        "max_lift": 18.568181818181817
-      },
-      {
-        "country": "Kenya",
-        "test_loans": 14915,
-        "unfunded_share": 0.056520281595709015,
-        "roc_auc": 0.8776607358057561,
-        "pr_auc_at_risk": 0.2833536760822603,
-        "lift_over_random": 5.013309701977358,
-        "max_lift": 17.69276393831554
-      },
-      {
-        "country": "Colombia",
-        "test_loans": 3435,
-        "unfunded_share": 0.08034934497816594,
-        "roc_auc": 0.8786352312922361,
-        "pr_auc_at_risk": 0.30837697988865925,
-        "lift_over_random": 3.837952630136031,
-        "max_lift": 12.445652173913043
-      },
-      {
-        "country": "Cameroon",
-        "test_loans": 1073,
-        "unfunded_share": 0.08201304753028892,
-        "roc_auc": 0.8818931702814952,
-        "pr_auc_at_risk": 0.37072060067002466,
-        "lift_over_random": 4.520263687715187,
-        "max_lift": 12.193181818181817
-      },
-      {
-        "country": "Ecuador",
-        "test_loans": 3154,
-        "unfunded_share": 0.04185161699429296,
-        "roc_auc": 0.8886448869903535,
-        "pr_auc_at_risk": 0.21822764477998188,
-        "lift_over_random": 5.214318118455021,
-        "max_lift": 23.893939393939394
-      },
-      {
-        "country": "Uganda",
-        "test_loans": 2544,
-        "unfunded_share": 0.04323899371069182,
-        "roc_auc": 0.9015126615373124,
-        "pr_auc_at_risk": 0.25301503194204517,
-        "lift_over_random": 5.851547647823299,
-        "max_lift": 23.12727272727273
-      },
-      {
-        "country": "Tajikistan",
-        "test_loans": 5033,
-        "unfunded_share": 0.08106497119014504,
-        "roc_auc": 0.902763381028087,
-        "pr_auc_at_risk": 0.44714878308780237,
-        "lift_over_random": 5.515930944315954,
-        "max_lift": 12.33578431372549
-      },
-      {
-        "country": "Nigeria",
-        "test_loans": 1259,
-        "unfunded_share": 0.08260524225575853,
-        "roc_auc": 0.9051448551448551,
-        "pr_auc_at_risk": 0.34516420821277394,
-        "lift_over_random": 4.178478251345023,
-        "max_lift": 12.105769230769232
-      },
-      {
-        "country": "Mozambique",
-        "test_loans": 677,
-        "unfunded_share": 0.07976366322008863,
-        "roc_auc": 0.9083734617442483,
-        "pr_auc_at_risk": 0.4101293086978798,
-        "lift_over_random": 5.141806333119715,
-        "max_lift": 12.537037037037036
-      },
-      {
-        "country": "Rwanda",
-        "test_loans": 1159,
-        "unfunded_share": 0.1915444348576359,
-        "roc_auc": 0.9123544569115541,
-        "pr_auc_at_risk": 0.6199848898955707,
-        "lift_over_random": 3.2367679612115605,
-        "max_lift": 5.2207207207207205
-      },
-      {
-        "country": "Sierra Leone",
-        "test_loans": 1437,
-        "unfunded_share": 0.0848990953375087,
-        "roc_auc": 0.9266222028298946,
-        "pr_auc_at_risk": 0.5431537210278087,
-        "lift_over_random": 6.397638500958697,
-        "max_lift": 11.778688524590164
-      },
-      {
-        "country": "Vietnam",
-        "test_loans": 2254,
-        "unfunded_share": 0.03460514640638864,
-        "roc_auc": 0.9338205835218703,
-        "pr_auc_at_risk": 0.2377279063872816,
-        "lift_over_random": 6.869726935858113,
-        "max_lift": 28.897435897435898
-      },
-      {
-        "country": "Cambodia",
-        "test_loans": 9733,
-        "unfunded_share": 0.02270625706359807,
-        "roc_auc": 0.9448957544459202,
-        "pr_auc_at_risk": 0.24973150722961243,
-        "lift_over_random": 10.998356379483338,
-        "max_lift": 44.040723981900456
-      },
-      {
-        "country": "The Democratic Republic of the Congo",
-        "test_loans": 941,
-        "unfunded_share": 0.08501594048884166,
-        "roc_auc": 0.9553861788617886,
-        "pr_auc_at_risk": 0.6745189040702377,
-        "lift_over_random": 7.934028609126171,
-        "max_lift": 11.7625
-      },
-      {
-        "country": "Philippines",
-        "test_loans": 30643,
-        "unfunded_share": 0.0033612896909571517,
-        "roc_auc": 0.9780739568034283,
-        "pr_auc_at_risk": 0.11871201616481351,
-        "lift_over_random": 35.31740108095515,
-        "max_lift": 297.50485436893206
-      },
-      {
-        "country": "United States",
-        "test_loans": 1293,
-        "unfunded_share": 0.39211136890951276,
-        "roc_auc": 0.9857867714591143,
-        "pr_auc_at_risk": 0.9626990492704953,
-        "lift_over_random": 2.4551673978436894,
-        "max_lift": 2.5502958579881656
-      }
-    ]
-  },
-  "calibration": {
-    "brier_constant": 0.04654593787827405,
-    "brier_raw": 0.0344695143430209,
-    "brier_calibrated": 0.037125423420821736,
-    "mean_predicted_raw": 0.04958125168518108,
-    "mean_predicted_calibrated": 0.07802483308236435,
-    "actual_unfunded_share": 0.0461722098638164,
-    "pr_auc_raw": 0.39887704880523694,
-    "pr_auc_calibrated": 0.3844595842422877,
-    "mean_predicted_final_model": 0.22369398260149204,
-    "rank_corr_selection_vs_final": 0.9588434961003575
-  },
-  "priority_regions": {
-    "poverty_score": "Kiva region link (province)",
-    "min_test_loans": 30,
-    "provinces": 154,
-    "countries": 42,
-    "risk_vs_actual_spearman": 0.6737649340821663,
-    "top5": [
-      {
-        "country": "Sierra Leone",
-        "province": "Moyamba, Sierra Leone",
-        "n_test_loans": 42,
-        "MPI": 0.569,
-        "mean_model_score": 0.47398127724719286,
-        "actual_not_funded_share": 0.21428571428571427,
-        "priority_index": 0.9036937088885141
-      },
-      {
-        "country": "Mali",
-        "province": "Mopti, Mali",
-        "n_test_loans": 239,
-        "MPI": 0.594,
-        "mean_model_score": 0.4873241499859219,
-        "actual_not_funded_share": 0.22594142259414227,
-        "priority_index": 0.890285039635689
-      },
-      {
-        "country": "Timor-Leste",
-        "province": "Bobonaro, Timor-Leste",
-        "n_test_loans": 53,
-        "MPI": 0.406,
-        "mean_model_score": 0.452351241408424,
-        "actual_not_funded_share": 0.0,
-        "priority_index": 0.8437341878900321
-      },
-      {
-        "country": "Timor-Leste",
-        "province": "Ermera, Timor-Leste",
-        "n_test_loans": 47,
-        "MPI": 0.4970000000000001,
-        "mean_model_score": 0.550382632687312,
-        "actual_not_funded_share": 0.0,
-        "priority_index": 0.7941474110305279
-      },
-      {
-        "country": "Mali",
-        "province": "Sikasso, Mali",
-        "n_test_loans": 149,
-        "MPI": 0.484,
-        "mean_model_score": 0.5961441854371669,
-        "actual_not_funded_share": 0.21476510067114093,
-        "priority_index": 0.7311519649181987
-      }
-    ]
   },
   "shortfall": {
     "test_total_usd": 5797550.0,
-    "flagged_loans": 26388,
-    "flagged_share": 0.20453118581272237,
-    "flagged_shortfall_usd": 5405175.0,
-    "flagged_shortfall_share": 0.9323205491975058,
-    "capture": [
+    "model": [
       {
         "review_share": 0.05,
         "loans_reviewed": 6451,
-        "shortfall_covered_usd": 3334700.0,
-        "shortfall_covered_pct": 0.5751912445774509,
-        "unfunded_loans_covered": 2404,
-        "unfunded_loans_covered_pct": 0.403558838341447
+        "shortfall_covered_usd": 3213900.0,
+        "shortfall_covered_pct": 0.5543548567929556,
+        "unfunded_loans_covered": 2366,
+        "unfunded_loans_covered_pct": 0.3971797884841363
       },
       {
         "review_share": 0.1,
         "loans_reviewed": 12902,
-        "shortfall_covered_usd": 4402525.0,
-        "shortfall_covered_pct": 0.7593768057196575,
+        "shortfall_covered_usd": 4357625.0,
+        "shortfall_covered_pct": 0.7516321549620099,
         "unfunded_loans_covered": 3708,
         "unfunded_loans_covered_pct": 0.6224609702870573
       },
       {
         "review_share": 0.2,
         "loans_reviewed": 25803,
-        "shortfall_covered_usd": 5384850.0,
-        "shortfall_covered_pct": 0.928814757958103,
-        "unfunded_loans_covered": 5083,
-        "unfunded_loans_covered_pct": 0.8532818532818532
+        "shortfall_covered_usd": 5278850.0,
+        "shortfall_covered_pct": 0.9105311726505162,
+        "unfunded_loans_covered": 4999,
+        "unfunded_loans_covered_pct": 0.8391807957025348
       },
       {
         "review_share": 0.3,
         "loans_reviewed": 38705,
-        "shortfall_covered_usd": 5664000.0,
-        "shortfall_covered_pct": 0.976964407378979,
-        "unfunded_loans_covered": 5630,
-        "unfunded_loans_covered_pct": 0.9451065972805103
+        "shortfall_covered_usd": 5638950.0,
+        "shortfall_covered_pct": 0.9726436167001579,
+        "unfunded_loans_covered": 5586,
+        "unfunded_loans_covered_pct": 0.9377203290246768
       }
     ],
-    "amount_times_term_capture": [
+    "model_times_amount": [
+      {
+        "review_share": 0.05,
+        "loans_reviewed": 6451,
+        "shortfall_covered_usd": 3920450.0,
+        "shortfall_covered_pct": 0.6762253020672525,
+        "unfunded_loans_covered": 2157,
+        "unfunded_loans_covered_pct": 0.3620950142689273
+      },
+      {
+        "review_share": 0.1,
+        "loans_reviewed": 12902,
+        "shortfall_covered_usd": 4849250.0,
+        "shortfall_covered_pct": 0.836430906158636,
+        "unfunded_loans_covered": 3590,
+        "unfunded_loans_covered_pct": 0.6026523417827766
+      },
+      {
+        "review_share": 0.2,
+        "loans_reviewed": 25803,
+        "shortfall_covered_usd": 5513675.0,
+        "shortfall_covered_pct": 0.9510353511397056,
+        "unfunded_loans_covered": 5028,
+        "unfunded_loans_covered_pct": 0.8440490179620614
+      },
+      {
+        "review_share": 0.3,
+        "loans_reviewed": 38705,
+        "shortfall_covered_usd": 5699500.0,
+        "shortfall_covered_pct": 0.9830876835904822,
+        "unfunded_loans_covered": 5576,
+        "unfunded_loans_covered_pct": 0.9360416316938056
+      }
+    ],
+    "amount_times_term": [
       {
         "review_share": 0.05,
         "loans_reviewed": 6451,
@@ -807,6 +276,113 @@
         "unfunded_loans_covered": 4718,
         "unfunded_loans_covered_pct": 0.7920094007050529
       }
-    ]
+    ],
+    "validation_money_at_10pct": {
+      "model": 0.6503080807865748,
+      "model x amount": 0.6909355691723337,
+      "simple sort": 0.5815424052869814
+    },
+    "gain_over_simple_sort_95pct": {
+      "money": {
+        "low": -0.013768580929575587,
+        "high": 0.0647474135532174
+      },
+      "precision": {
+        "low": 0.06276573260225951,
+        "high": 0.11513019225951211
+      },
+      "money, model x amount": {
+        "low": 0.09572027789039331,
+        "high": 0.1296450809583241
+      }
+    },
+    "other_ways": {
+      "model": {
+        "weekly_money": 0.7228786297660219,
+        "weekly_fell_short": 0.2666459964343849,
+        "older_than_90_money": 0.7684701529451337,
+        "older_than_90_fell_short": 0.3160760428202289
+      },
+      "model x amount": {
+        "weekly_money": 0.8084923804020664,
+        "weekly_fell_short": 0.25811952561816914,
+        "older_than_90_money": 0.8453582240161454,
+        "older_than_90_fell_short": 0.299187892211148
+      },
+      "simple sort": {
+        "weekly_money": 0.7039999655026692,
+        "weekly_fell_short": 0.18812495155414308,
+        "older_than_90_money": 0.7223887536851269,
+        "older_than_90_fell_short": 0.20754891103728312
+      }
+    },
+    "pr_auc_older_than_90_days": 0.41938140462105294
+  },
+  "later_periods": {
+    "2016-03-04": 0.473553904400412,
+    "2016-07-05": 0.46114694160815867,
+    "2016-10-27": 0.4445705069089727,
+    "2017-02-20": 0.3290793647550287
+  },
+  "later_periods_fell_short": {
+    "2016-03-04": 0.08270292056799157,
+    "2016-07-05": 0.08209834439139331,
+    "2016-10-27": 0.0636820239350158,
+    "2017-02-20": 0.028662667224728332
+  },
+  "later_periods_simple_sort": {
+    "2016-03-04": 0.18958951938715968,
+    "2016-07-05": 0.22755655113204967,
+    "2016-10-27": 0.2171425004089707,
+    "2017-02-20": 0.14982095923726607
+  },
+  "later_periods_times_random": {
+    "2016-03-04": 5.725963498605769,
+    "2016-07-05": 5.617006591627474,
+    "2016-10-27": 6.981098894762418,
+    "2017-02-20": 11.481114516485746
+  },
+  "borrower_groups": {
+    "all female": {
+      "loans": 94915,
+      "fell_short": 0.024063635884738976,
+      "roc_auc": 0.928764051123433,
+      "short_loans_found": 0.5345884413309983,
+      "list_precision": 0.24313022700119474
+    },
+    "all male": {
+      "loans": 22521,
+      "fell_short": 0.12046534345721771,
+      "roc_auc": 0.8433520123446793,
+      "short_loans_found": 0.732030962034648,
+      "list_precision": 0.31679693731057584
+    },
+    "mixed": {
+      "loans": 11434,
+      "fell_short": 0.07670106699317825,
+      "roc_auc": 0.8676490299875066,
+      "short_loans_found": 0.5165336374002281,
+      "list_precision": 0.2911311053984576
+    },
+    "unknown": {
+      "loans": 147,
+      "fell_short": 0.564625850340136,
+      "roc_auc": 0.8309487951807228,
+      "short_loans_found": 0.5783132530120482,
+      "list_precision": 0.8727272727272727
+    }
+  },
+  "calibration": {
+    "brier_raw": 0.07545090527561782,
+    "brier_calibrated": 0.03616920296753904,
+    "mean_score_final_model": 0.16863130721833047,
+    "mean_score_earlier_model": 0.15927160622320408,
+    "mean_score_calibrated": 0.06060769820231522
+  },
+  "days_to_fund": {
+    "typical_days": 10.264247685185186,
+    "error_simple": 8.0813737291364,
+    "error_model": 7.1017942827955585,
+    "r2": 0.22992440950521975
   }
 }

@@ -2,12 +2,8 @@
 
 Three things live here so that the tests can check them:
 
-1. The leakage guard. `funded_time`, `disbursed_time`, `lender_count` and
-   `funded_amount` can be filled in after a loan is posted. `disbursed_time` is
-   usually earlier, but a blank one nearly always means the loan fell short. A model that uses them
-   to predict "will this loan be funded" is reading the answer. A leaked column
-   makes the score better, so nothing downstream would complain. That is why
-   `assert_no_leakage` is run, not only described.
+1. The leakage guard, which stops the run if a column filled in after posting
+   reaches the model.
 2. Borrower gender parsing. `borrower_genders` is a comma-separated list with one
    entry per borrower, because many Kiva loans are group loans.
 3. The funding target: a loan is fully funded when the amount raised reaches the

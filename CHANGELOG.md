@@ -2,48 +2,39 @@
 
 All notable changes to this project are recorded here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow
-[Semantic Versioning](https://semver.org/spec/v2.0.0.html). Every figure quoted
-below is in, or worked out from, `outputs/results.json`.
+[Semantic Versioning](https://semver.org/spec/v2.0.0.html). Figures come from
+the `outputs/results.json` of the version described.
 
 ## [Unreleased]
 
 ### Changed
 
-- `README.md` is a short plain-English front page. The previous README is now `docs/TECHNICAL_NOTES.md`.
-- The notebook opens by inspecting and cleaning the raw files, with a table of what was found, what was done and
-  why. It is shorter: 214 cells instead of 367. No model figure changes.
-- The review list is also compared with a sort by amount times term, which needs no model: 73% of the shortfall against 76%.
+- **The headline figures change.** The riskiest 10% of loans hold 75% of the missing money (was 76%), and average
+  precision on the test is 0.372 (was 0.374). As before, 28.7% of the loans on that list fell short.
+- The chosen model is LightGBM without the time trend, which scores slightly higher on validation now that
+  there is a 60-day gap and each score averages five fits.
+- The notebook is shorter: 48 cells instead of 214. It opens with inspection and cleaning. The world map, the province
+  priority index and the word lists by sector are gone.
+- `docs/METHODOLOGY.md` is merged into `docs/TECHNICAL_NOTES.md`, and `outputs/results.json` has shorter key names.
+- plotly and kaleido are no longer needed.
+
+### Added
+
+- A list that multiplies the score by the loan amount: 84% of the missing money in the top 10%.
+- A comparison with a simple sort by amount times months, which needs no model: 73%.
+- Checks on repeated draws of the test weeks, on weekly lists, and without the newest test loans.
 
 ### Fixed
 
-- The text said a borrower may go without when a loan falls short. In 93% of loans the borrower was paid before the
-  loan was posted, so the shortfall mostly falls on the local partner.
+- Training and validation loans ran right up to the test period, so some of their results would not have been known yet.
+  There is now a 60-day gap.
+- LightGBM's score depended on the order of the columns. Each score is now the average of five shuffled fits.
+- The text said a borrower may go without when a loan falls short. In 93% of loans the borrower was paid first, so the
+  gap mostly falls on the local partner. Loans with no partner listed are the exception.
 
 ## [1.1.0] - 2026-10-25
 
-The notebook becomes a guided build a newcomer can follow cell by cell. No
-result changes: every value in `outputs/results.json` equals 1.0.0 except the
-run record (`provenance`), and the test PR-AUC is still 0.374 against a 4.6%
-base rate.
-
-### Changed
-
-- `Kiva_Loans_Microfinance_Analytics.ipynb` is now written by
-  `build_notebook.py`. It has three parts, Prepare Data (1A to 1F), Build Model
-  (2A to 2D) and Communicate Results (3A to 3C), of 122 numbered steps. Each step
-  has one instruction, a one-line Concept, one small code cell with a
-  plain-words comment above every top-level statement, printed output, and a
-  "Check your work" cell whose expected values come from the executed run.
-- The notebook opens with the question, the data, who acts on the ranking and
-  the headline, and closes with what was built, the answers, limitations, next
-  steps and a glossary.
-- New steps: the majority-class trap shown on a constant score (Step 2.2), the
-  review list's recall and precision for each borrower group (Step 2.21), and
-  each review list's precision next to its recall in the shortfall table (Step
-  3.11). `find_misplaced` and the text-flag helper are tried on made-up inputs
-  before they run on the data.
-- README and `docs/METHODOLOGY.md` point at the new section and step labels and
-  name the builder as the source; the README states the new run.
+- The notebook is written by `build_notebook.py`, as a longer step-by-step version. No model result changed.
 
 ## [1.0.0] - 2026-10-22
 
@@ -94,5 +85,4 @@ October 2026.
   the user of the ranking (on Kiva, lenders are members of the public), and the
   leakage sentences name all four post-funding columns, disbursed time included.
 
-[1.1.0]: https://github.com/alvenyuka/Kiva-Loans-Microfinance-Analytics/releases/tag/v1.1.0
 [1.0.0]: https://github.com/alvenyuka/Kiva-Loans-Microfinance-Analytics/releases/tag/v1.0.0
