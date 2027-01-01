@@ -37,9 +37,34 @@ The exception is loans with no partner listed. They are only 2% of loans but hol
 
 Being in a poor region is not the main pattern. Where a region has a poverty score, the poorest fifth of loans (93.0% funded) and the least poor fifth (92.1%) both did a little worse than the ones in between.
 
+## How I built the model
+
+1. **Inspected the loans.** No loan was repeated and none asked for an impossible amount. But only 16% of loans in their last week looked funded, against 94% of the oldest. Many of the new ones were still raising money, so their result was not known yet.
+2. **Cleaned them.** That is why I left out the 26,122 newest loans. I kept those with no gender recorded, because they fall short more often and dropping them would hide some of the risk.
+3. **Limited what the model sees.** It gets only facts known on posting day, such as the amount, length, sector, country, borrowers and description. Four columns that can be filled in later, such as the number of lenders, would give the answer away. The run stops if one gets in.
+4. **Split by date.** The model learns from older loans and is tested on the latest 20%.
+5. **Compared the options.** I chose on a separate set of earlier loans, called validation, and not on the test. The score says how well an option puts the loans that fell short at the top of the list (average precision, where 1 is perfect). LightGBM adds up many small decision trees, and the time trend version is also told how far into the data a loan was posted. Before the test, I trained each option again on all the earlier loans, up to 60 days before it.
+
+| Option | Validation | Test |
+|---|---:|---:|
+| Random order | 0.103 | 0.046 |
+| Largest and longest first | 0.242 | 0.184 |
+| Logistic regression | 0.342 | 0.227 |
+| Random forest | 0.400 | 0.271 |
+| **LightGBM (chosen)** | **0.499** | **0.372** |
+| LightGBM + time trend | 0.490 | 0.369 |
+
+Compare the options within a column, not across. Random order scores the share of loans that fell short, and that was 10.3% in validation but 4.6% in the test.
+
+6. **Tried to break it.** I redrew the test weeks 200 times. The cleaner list and the weighted list's extra money held up, but the plain model's gain in money could be zero. These are the same seven months, so newer loans are still the real test. Ranking each week on its own, as a team would, gave slightly lower results in the same order.
+
+This is what moves the chosen model's score most:
+
+![Bar chart of what moves the score: months to repay and loan amount matter most, then the month of the year and the share of women](figs/shap_summary.png)
+
 ## Choices I made
 
-- **I left out loans posted in the last 60 days instead of counting them as failures.** Many were still raising money.
+- **I left out loans posted in the last 60 days instead of counting them as failures.** Otherwise the model would learn that recent loans are bad loans.
 - **I tested on later loans, not a random sample.** I also left a 60-day gap before the test, because on that day nobody would know how the newest loans turned out.
 - **I averaged five fits rather than trusting one.** Shuffling the order of the columns moved one model's score by more than 0.01. The earlier version I published had picked its model by a gap of 0.004, so the figures here replace it.
 
@@ -48,6 +73,7 @@ Being in a poor region is not the main pattern. Where a region has a poverty sco
 - **It misses women's loans.** The plain list finds 73% of men's loans that fell short, but only 53% of women's. I did not check the weighted list this way. The model also uses gender to rank, so anyone using it should decide whether that is acceptable.
 - **The score is not a chance.** The scores average 16.9% when 4.6% of loans fell short. Use the order.
 - **The weighted list is a late idea.** I added it after seeing test results, so it needs a check on newer loans.
+- I had seen test scores from earlier versions of this project, so the test is not completely fresh.
 - The data ends in July 2017 and shows patterns, not causes. A shorter loan might still not get funded.
 
 ## How to run it

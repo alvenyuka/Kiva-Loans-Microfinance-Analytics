@@ -191,9 +191,22 @@ def test_score_table():
     for name, scores in RESULTS["models"]["candidates"].items():
         validation, test = f"{scores['validation_pr_auc']:.3f}", f"{scores['test_pr_auc']:.3f}"
         if name == RESULTS["models"]["chosen"]:
-            assert f"| **{name} (chosen)** | **{validation}** | **{test}** |" in NOTES
+            row = f"| **{name} (chosen)** | **{validation}** | **{test}** |"
         else:
-            assert f"| {name} | {validation} | {test} |" in NOTES
+            row = f"| {name} | {validation} | {test} |"
+        assert row in NOTES
+        assert row in README
+
+
+def test_build_steps_match_the_notebook():
+    funded = RESULTS["data"]["funded_rate_by_age_days"]
+    assert (f"only {funded['0-7']:.0%} of loans in their last week looked funded, "
+            f"against {funded['>90']:.0%} of the oldest") in README
+    left_out = RESULTS["data"]["loans"] - RESULTS["data"]["settled_loans"]
+    assert f"I left out the {left_out:,} newest loans." in README
+    assert RESULTS["shortfall"]["gain_over_simple_sort_95pct"]["money"]["low"] < 0   # "could be zero"
+    share = RESULTS["split"]["fell_short_share"]
+    assert f"that was {share['validation']:.1%} in validation but {share['test']:.1%} in the test." in README
 
 
 def test_list_table():
